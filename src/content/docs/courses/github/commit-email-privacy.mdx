@@ -13,30 +13,27 @@ sources:
 
 This lesson is about which email address lands in Git commit metadata on public GitHub work. **Most developers are doing at least one of these things wrong.** If you recognize yourself below, the **fix** under each item is what we recommend; the sections that follow explain **why**.
 
-1. **You still push with a real inbox (or any verified private address on your account) in `user.email`.**  
-   **Fix:** Copy your GitHub no-reply address from [Settings → Emails](https://github.com/settings/emails)—it looks like `2714362+username@users.noreply.github.com` (numeric ID, `+`, username, `@users.noreply.github.com`). Use that in Git, not your work or personal address.
-
-2. **GitHub email privacy is off, or only half on.**  
-   **Fix:** On [Settings → Emails](https://github.com/settings/emails), enable **Keep my email addresses private**. That reveals **Block command line pushes that expose my email**—turn that on too. With blocking enabled, GitHub rejects a push when the latest commit uses a verified private address on your account. Until you set `git config user.email` to that noreply address (typically with `git config --global user.email`), those pushes stay rejected.
-
-:::note
-If you deliberately want your real inbox in commit metadata—for example so collaborators can email you from `git log`—set a local `git config user.email` to a verified address on your account. That conflicts with blocking: turn **off** **Block command line pushes that expose my email** for the whole account (there is no per-repository exception). Your address is back in history for any GitHub repo you push to with that config.
-:::
-
-3. **Your browser is safe but local Git is not.**  
-   Privacy settings help for web-based commits; pushes from your machine still use `git config`. If you turned on **Keep my email addresses private** and **Block command line pushes that expose my email**, GitHub rejects pushes from local Git until the author email on the commit is your noreply—not a verified private address on your account.  
-   **Fix:** Point Git at that no-reply address globally:
+1. **`git config user.email` points at a real private address instead of your GitHub noreply email.**  
+   **Fix:** Point local Git at your GitHub noreply address (`ID+username@users.noreply.github.com`), not your work or personal inbox:
 
 ```bash
 git config --global user.email "ID+username@users.noreply.github.com"
 ```
 
-Replace the placeholder with the exact address GitHub shows on [Settings → Emails](https://github.com/settings/emails). Check per-repo settings too: `git config user.email` overrides global config inside that repository.
+Use your account’s exact noreply value. Check per-repo settings too: `git config user.email` overrides global config inside that repository.
+
+2. **GitHub email privacy is off, or only half on.**  
+   **Fix:** On [Settings → Emails](https://github.com/settings/emails), enable **Keep my email addresses private**. That reveals **Block command line pushes that expose my email**—turn that on too. With blocking enabled, GitHub rejects a push when the latest commit uses a verified private address on your account; pair those toggles with noreply in local Git (see the fix above).
+
+:::note
+If you deliberately want your real inbox in commit metadata—for example so collaborators can email you from `git log`—set a local `git config user.email` to a verified address on your account. That conflicts with blocking: turn **off** **Block command line pushes that expose my email** for the whole account (there is no per-repository exception). Your address is back in history for any GitHub repo you push to with that config.
+:::
 
 **Part of our best-practice recommendations** (later lessons in this course):
 
 - Create a GPG key whose email identity is your GitHub noreply address, configure Git to sign commits, and add the public key to GitHub.
 - Add a ruleset (organization or repository) with **Require signed commits**—GitHub enforces **verified** signatures, so unsigned and **Unverified** commits are rejected.
+- Where your plan supports it, add **Restrict commit metadata** on a ruleset—allow **Author** email patterns such as GitHub noreply (`*@users.noreply.github.com`) so pushes that still carry a private inbox in metadata are rejected; this complements signing and does not replace it.
 - Enable [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) on your account so unsigned or unverified commits show that status instead of looking fully trusted.
 
 We explain those in a future lesson.
@@ -73,6 +70,45 @@ CommitDate: Mon Nov 9 13:36:11 2026 +0100
 In this write-up we redact the name and email with `*`. On your machine, after `git clone`, you see the full **Author** name and email—whatever was in that contributor’s `git config` when they made the commit.
 
 Notice **Commit** is `GitHub <noreply@github.com>` (typical for a merged PR) while **Author** can still be a personal address. GitHub’s web UI does not remove the author email from Git history; it stays in the object anyone can read.
+
+## Rulesets are visible on public repositories
+
+Rulesets are not hidden behind admin settings you cannot see. On a public repo, anyone can read which branch and tag rules apply—including rulesets defined at the **organization** or **enterprise** level and inherited by the repository.
+
+That is useful when you study how serious open-source projects protect their workflows. Many of the best-practice bullets we recommend in academeez came from looking at rulesets on popular public repositories.
+
+**Repository-wide list** — open:
+
+`https://github.com/<owner>/<repo>/rules`
+
+You see every ruleset that targets that repo (repository rulesets plus org rulesets that include it).
+
+**Rules on one branch** — open `https://github.com/<owner>/<repo>/branches`, click the rules icon next to a branch, and GitHub opens a URL like:
+
+`https://github.com/<owner>/<repo>/rules?ref=refs%2Fheads%2F<branch-name>`
+
+That view shows the **aggregated** rules that actually apply on that ref—repository rulesets plus any organization rulesets that target the repo and branch.
+
+We already cloned [ohmyzsh/ohmyzsh](https://github.com/ohmyzsh/ohmyzsh) for `git log`. On **master** you can see which rulesets attach to the branch:
+
+![master rulesets for ohmyzsh](commit-email-privacy/zsh-rulesets.png)
+
+Click a ruleset name to expand the individual rules.
+
+ohmyzsh is a fine repo to practice navigation, but it is not where we would copy policy from. For a stronger layout, look at [vercel/next.js](https://github.com/vercel/next.js):
+
+![rulesets for nextjs](commit-email-privacy/nextjs-rulesets.png)
+
+Browse the same list at [github.com/vercel/next.js/rules](https://github.com/vercel/next.js/rules).
+
+Vercel runs at **enterprise** scale: one enterprise can own many organizations, and each organization owns many repositories. Rulesets can live at each layer—**enterprise** (broadest), **organization**, or **repository**—and they stack on the branches they target. That is how a company keeps conventions like linear history or signed commits consistent without reconfiguring every repo by hand.
+
+We will cover many of those rules in a dedicated lesson—for example:
+
+- enforcing linear history
+- enforcing signed commits
+
+next.js is a practical reference for how that layering looks in the wild when you open the **Rules** tab on a public repository.
 
 ## Recommendation: do not expose your email address in public commit metadata
 
@@ -262,6 +298,7 @@ Optional: if you deliberately want a verified address on your account in metadat
 
 - Create a GPG key whose email identity is your GitHub noreply address, configure Git to sign commits, and add the public key to GitHub.
 - Add a ruleset (organization or repository) with **Require signed commits**—GitHub enforces **verified** signatures, so unsigned and **Unverified** commits are rejected.
+- Where your plan supports it, add **Restrict commit metadata** on a ruleset—allow **Author** email patterns such as GitHub noreply (`*@users.noreply.github.com`) so pushes that still carry a private inbox in metadata are rejected.
 - Enable [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) so unsigned or unverified commits are visible instead of looking fully trusted.
 
 Noreply plus privacy and blocking gives you profile-linked commits without exposing your real inbox. Signing, rulesets, and vigilant mode close the gap between “metadata says who you are” and “we can trust who actually made the commit.”
