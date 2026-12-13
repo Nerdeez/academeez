@@ -16,6 +16,26 @@ When that event happens, we sometimes want it to cause a change. Often that chan
 In that case, we can use component state.
 So state is our way to react to an event and drive that change.
 
+## useState - function for creating change
+
+React gives us the `useState` function. We use it inside components (and in custom hooks, which we will discuss in a future lesson) to react to events and update the UI when something changes.
+
+`useState` gives you **two things**: the current value and a **setter** function—call the setter when an event happens, and use the value when you render. You can only call `useState` **inside a component** (or a custom hook), not in ordinary helpers outside React.
+
+You pass the **initial value** as the argument. React **remembers the current state**—on the first render that is the initial value. When you call the **setter** with a new value, React **stores that new value**, **re-renders** your component, and on that render `useState` **returns the updated value**.
+
+```javascript
+import { useState } from 'react'
+
+function MyComponent() {
+  const [stateVar, setStateVar] = useState(initialValue)
+
+  // ...
+}
+```
+
+Read `stateVar` when rendering; call `setStateVar(...)` from an event handler.
+
 ## Button click change color
 
 In the following example we’ll build a simple component that reacts to a button click.
@@ -62,14 +82,22 @@ export default function App() {
 />
 </div>
 
-A special function we import from `react`, `useState`, lets us define state in our component.
-We pass the initial value and get back the current value and a function to update it.
+In the example above, `useState(false)` defines our state. The first value from that call is the **state variable**; the second is the **setter**.
 
-Events can change that state by calling the setter from `useState`. When they do, React re-renders the component—it runs the component function again. On that run, the state value is the updated one, so the component renders the change to the UI.
+## The state variable
+
+The first value `useState` returns is the **state variable**. It always holds the **current** value React has stored for that piece of state. In our button example, that variable is `isGreen`.
+
+The state variable holds the **current** state value, starting from the initial value you passed to `useState`. On each render, the component reads that value. It can drive what you return—and therefore **how the component UI will look**.
+
+## The setter function
+
+The second value from `useState` is the **setter**—a function you call when something happens (for example a button click) to store a **new** value. In our button example, that function is `setIsGreen`.
+
+Call the setter from your **event handlers** (such as `onClick`) with the **new** value you want React to remember. Updating state **schedules a re-render**; React runs your component again, `useState` returns the updated value, and the component **can return different UI**.
 
 ## Summary
 
-In this lesson we built a simple component that uses `useState` to reflect a change triggered by an event.
-You can think of a component as a small state machine: an action moves it from one state to another.
-That change is held in state, and when state updates, React runs the component again so `useState` gives you the latest value.
-That lets you render a different UI for each state.
+In this lesson we saw how a React component can **react to an event** and **update what it returns** using `useState`.
+
+Events (like a button click) **can cause change in the UI**. We use `useState(initialValue)` to handle that when we need to: it gives a state value and a setter, and React remembers the current value from that initial value onward. On each render, the component reads the state value; that value **can drive what you return**. When an event should update the UI, call the setter from an event handler; updating state schedules a re-render, `useState` gives you the latest value, and the component **can return different UI**. You can think of a component as a small **state machine**: an action moves it from one state to another.
