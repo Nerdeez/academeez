@@ -1,0 +1,27 @@
+---
+title: Get inspired from open source repository rulesets
+description: Repository rulesets help you protect branches and tags. Browse how other open source projects structure their public rulesets so you can shape the rulesets your own repo needs.
+publishDate: 2026-12-15
+authors:
+  - yariv-katz
+---
+
+GitHub [repository rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) attach rules to **specific branches and tags** so those refs stay protected. For open source repositories that use rulesets, GitHub exposes those rules publicly. **Study them, get inspired**, and use what you see to **decide which rulesets belong on your repos**.
+
+## Protect branches and tags with rulesets
+
+A ruleset is a bundle of requirements tied to branches or tags. When you are planning rules for your repo, it helps to open the **Rules** tab on a project you respect and see **how many rulesets they use**, **which branches or tags each one targets**, and **what kinds of policies** they group together.
+
+The URL pattern is `https://github.com/<owner>/<repo>/rules`. Only **rulesets** appear there; a repo may still use [classic branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) that visitors cannot inspect the same way.
+
+## Get inspired — Next.js
+
+[Vercel’s Next.js repository](https://github.com/vercel/next.js) is a practical place to start: on [Next.js rules](https://github.com/vercel/next.js/rules) you will find several rulesets scoped to `canary` and related branches. Skim the list first—names and targets show how a large project **splits** protection across rulesets instead of piling everything into one.
+
+Open a ruleset aimed at the default branch and you will see the kinds of controls teams reach for on a busy repo—for example **requiring a pull request** before changes land on a protected branch, and **blocking force pushes** so history on shared branches stays predictable. Those are examples of what public rulesets surface; your repo may need a different mix, but reading how Next.js names and groups rules helps you imagine the rulesets you want to define.
+
+## What to do next
+
+1. Open `/rules` on [vercel/next.js](https://github.com/vercel/next.js/rules) (or another project you admire).
+2. Skim every public ruleset: names, target branches/tags, and the types of rules in each.
+3. Draft the rulesets **your** repo needs, informed by their structure and by the problems you already want to prevent.

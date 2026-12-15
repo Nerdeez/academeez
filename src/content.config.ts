@@ -34,6 +34,9 @@ export const collections = {
 				'breadcrumbs.home': z.string(),
 				'breadcrumbs.courses': z.string(),
 				'pagetitle.publish': z.string(),
+				'footer.tips': z.string(),
+				'footer.tipsBrowse': z.string(),
+				'tips.empty': z.string(),
 			}),
 		}),
 	}),
@@ -52,6 +55,7 @@ export const collections = {
 					)
 					.optional(),
 				publishDate: z.date(),
+				featured: z.boolean().optional().default(false),
 				video: z
 					.object({
 						videoUrl: z.url(),
