@@ -1,0 +1,83 @@
+---
+import { getEntry } from 'astro:content';
+import { getTips } from '../../utils/tips';
+
+const locale = Astro.currentLocale || 'en';
+const tips = await getTips(locale);
+
+const i18n = await getEntry('i18n', locale);
+const emptyMessage =
+	(i18n?.data['tips.empty'] as string) || 'New tips are on the way. Check back soon.';
+
+function getLocalePrefix(currentLocale: string): string {
+	return currentLocale === 'en' || !currentLocale ? '' : `/${currentLocale}`;
+}
+
+const localePrefix = getLocalePrefix(locale);
+---
+
+{
+	tips.length === 0 ? (
+		<p class="tips-empty">{emptyMessage}</p>
+	) : (
+		<ul class="tips-list">
+			{tips.map((tip) => (
+				<li class="tips-list-item">
+					<a href={`${localePrefix}/tips/${tip.slug}`} class="tips-list-link">
+						<span class="tips-list-title">{tip.title}</span>
+						{tip.description ? <span class="tips-list-description">{tip.description}</span> : null}
+					</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+<style>
+	.tips-list {
+		list-style: none;
+		padding: 0;
+		margin: 1.5rem 0 0;
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	.tips-list-link {
+		display: block;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		text-decoration: none;
+		color: inherit;
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease,
+			transform 150ms ease;
+	}
+
+	.tips-list-link:hover {
+		border-color: var(--sl-color-accent-high);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+		transform: translateY(-2px);
+	}
+
+	.tips-list-title {
+		display: block;
+		font-weight: 600;
+		font-size: 1.05rem;
+		margin-bottom: 0.35rem;
+	}
+
+	.tips-list-description {
+		display: block;
+		font-size: 0.95rem;
+		opacity: 0.85;
+		line-height: 1.5;
+	}
+
+	.tips-empty {
+		margin-top: 1.5rem;
+		opacity: 0.85;
+	}
+</style>

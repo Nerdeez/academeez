@@ -17,6 +17,15 @@ test.describe('homepage', () => {
 		expect(count).toBeGreaterThan(0);
 	});
 
+	test('footer links to tips index', async ({ page }) => {
+		await page.goto('/');
+		const tipsLink = page.getByRole('link', { name: /browse tips/i });
+		await expect(tipsLink).toBeVisible();
+		await tipsLink.click();
+		await expect(page).toHaveURL(/\/tips$/);
+		await expect(page.getByRole('heading', { name: /^Tips$/i })).toBeVisible();
+	});
+
 	test('open source project card links to vscode-code-highlight GitHub repo', async ({ page }) => {
 		await page.goto('/');
 

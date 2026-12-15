@@ -15,5 +15,8 @@
   "footer.community": "Community",
   "footer.legal": "Legal",
   "footer.dropUsALine": "Drop us a line",
-  "footer.copyright": "academeez. All rights reserved."
+  "footer.copyright": "academeez. All rights reserved.",
+  "footer.tips": "Tips",
+  "footer.tipsBrowse": "Browse tips",
+  "tips.empty": "New tips are on the way. Check back soon."
 }

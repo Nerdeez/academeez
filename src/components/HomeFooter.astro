@@ -17,6 +17,8 @@ const coursesLabel = (i18n?.data['footer.courses'] as string) || 'Courses';
 const donationLabel = (i18n?.data['footer.donation'] as string) || 'Donation';
 const communityLabel = (i18n?.data['footer.community'] as string) || 'Community';
 const legalLabel = (i18n?.data['footer.legal'] as string) || 'Legal';
+const tipsLabel = (i18n?.data['footer.tips'] as string) || 'Tips';
+const tipsBrowseLabel = (i18n?.data['footer.tipsBrowse'] as string) || 'Browse tips';
 const dropUsALineLabel = (i18n?.data['footer.dropUsALine'] as string) || 'Drop us a line';
 const copyrightText =
 	(i18n?.data['footer.copyright'] as string) || 'academeez. All rights reserved.';
@@ -58,6 +60,18 @@ const githubRepoUrl = 'https://github.com/Nerdeez/academeez';
 						</li>
 					))
 				}
+			</ul>
+		</nav>
+
+		<!-- Tips -->
+		<nav class="footer-section" aria-label={tipsLabel}>
+			<h3 class="footer-heading">{tipsLabel}</h3>
+			<ul class="footer-links-list">
+				<li>
+					<a href={`${localePrefix}/tips`} class="footer-link">
+						{tipsBrowseLabel}
+					</a>
+				</li>
 			</ul>
 		</nav>
 
