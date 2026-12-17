@@ -7,10 +7,26 @@
 	/* Target all possible h1 elements that could be the page title */
 	/* Exclude Hero's h1 by excluding .hero-title class */
 
+	/* Starlight splash: empty doc title in first panel (title: "" in frontmatter) */
+	.content-panel:has(> .sl-container > h1#_top:empty):not(:has(.sl-markdown-content)) {
+		display: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		min-height: 0 !important;
+		border: none !important;
+	}
+
+	main > .content-panel:has(.home-hero) {
+		border-top: none !important;
+		padding-top: 1rem !important;
+	}
+
 	/* Direct child h1 (empty or not, but not hero-title) */
 	.content-panel > h1:not(.hero-title),
 	.content-panel > h1:empty:not(.hero-title),
-	.content-panel > h1:first-child:not(.hero-title) {
+	.content-panel > h1:first-child:not(.hero-title),
+	.content-panel .sl-container > h1:not(.hero-title),
+	.content-panel .sl-container > h1#_top:empty {
 		display: none !important;
 		margin: 0 !important;
 		padding: 0 !important;

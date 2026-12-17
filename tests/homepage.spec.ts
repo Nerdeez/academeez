@@ -17,6 +17,27 @@ test.describe('homepage', () => {
 		expect(count).toBeGreaterThan(0);
 	});
 
+	test('homepage hero shows brand and tip of the day', async ({ page }) => {
+		await page.goto('/');
+
+		await expect(
+			page.getByRole('heading', { name: /expert free courses/i, level: 1 })
+		).toBeVisible();
+		await expect(page.getByRole('link', { name: /explore courses/i })).toHaveAttribute(
+			'href',
+			'/courses'
+		);
+
+		const tipKicker = page.getByRole('link', { name: /tip of the day/i });
+		await expect(tipKicker).toBeVisible();
+		await expect(tipKicker).toHaveAttribute('href', '/tips');
+
+		await expect(
+			page.getByRole('link', { name: /open source repository rulesets/i })
+		).toBeVisible();
+		await expect(page.locator('.home-hero-tip-video iframe')).toBeVisible();
+	});
+
 	test('footer links to tips index', async ({ page }) => {
 		await page.goto('/');
 		const tipsLink = page.getByRole('link', { name: /browse tips/i });

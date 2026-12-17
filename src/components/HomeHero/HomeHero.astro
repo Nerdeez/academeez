@@ -1,0 +1,201 @@
+---
+import { getEntry } from 'astro:content';
+import { getHomepageTip, getYouTubeVideoId } from '../../utils/tips';
+
+const locale = Astro.currentLocale || 'en';
+const isRTL = locale === 'he';
+
+const i18n = await getEntry('i18n', locale);
+const title = (i18n?.data['hero.title'] as string) || 'Learn to Code';
+const description =
+	(i18n?.data['hero.description'] as string) ||
+	'Free, open-source courses on React, Angular, Terraform, Git, and more.';
+const buttonText = (i18n?.data['hero.buttonText'] as string) || 'Explore Courses';
+const tipOfTheDayLabel = (i18n?.data['hero.tipOfTheDay'] as string) || 'Tip of the day';
+
+function localePrefixFor(lang: string): string {
+	return lang === 'en' || !lang ? '' : `/${lang}`;
+}
+
+const localePrefix = localePrefixFor(locale);
+const coursesHref = `${localePrefix}/courses`;
+
+const { tip, tipLocale } = await getHomepageTip(locale);
+
+const tipLocalePrefix = localePrefixFor(tipLocale);
+const tipsIndexHref = `${tipLocalePrefix}/tips`;
+const tipPageHref = `${tipLocalePrefix}/tips/${tip.slug}`;
+const videoUrl = tip.video?.videoUrl;
+if (!videoUrl) {
+	throw new Error('Homepage tip must include video.videoUrl');
+}
+const embedVideoId = getYouTubeVideoId(videoUrl);
+if (!embedVideoId) {
+	throw new Error('Homepage tip must include a valid YouTube video URL');
+}
+---
+
+<section class:list={['home-hero', isRTL && 'home-hero--rtl']} dir={isRTL ? 'rtl' : 'ltr'}>
+	<div class="home-hero-brand">
+		<h1 class="hero-title">{title}</h1>
+		<p class="home-hero-description">{description}</p>
+		<a class="home-hero-cta" href={coursesHref}>{buttonText}</a>
+	</div>
+
+	<aside class="home-hero-tip" aria-labelledby="home-hero-tip-heading">
+		<a href={tipsIndexHref} class="home-hero-tip-kicker" id="home-hero-tip-heading">
+			{tipOfTheDayLabel}
+		</a>
+		<a href={tipPageHref} class="home-hero-tip-title">
+			{tip.title}
+		</a>
+		<p class="home-hero-tip-description">{tip.description}</p>
+		<div class="home-hero-tip-video not-content">
+			<iframe
+				src={`https://www.youtube.com/embed/${embedVideoId}`}
+				title={`${tip.title} - video`}
+				allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+				allowfullscreen
+				loading="lazy"
+				referrerpolicy="strict-origin-when-cross-origin"></iframe>
+		</div>
+	</aside>
+</section>
+
+<style>
+	.home-hero {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 2.5rem;
+		align-items: start;
+		width: 100%;
+		max-width: min(120ch, 100%);
+		margin: 0 auto 3rem;
+		padding: 0 0.25rem;
+	}
+
+	@media (min-width: 960px) {
+		.home-hero {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: 3rem;
+			align-items: center;
+		}
+	}
+
+	.home-hero-brand {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+
+	.home-hero .hero-title {
+		margin: 0;
+		font-size: clamp(2rem, 4vw, 2.75rem);
+		font-weight: 700;
+		line-height: 1.15;
+		color: var(--sl-color-text);
+		letter-spacing: -0.02em;
+	}
+
+	.home-hero-description {
+		margin: 0;
+		font-size: clamp(1rem, 2vw, 1.125rem);
+		line-height: 1.6;
+		color: var(--sl-color-text);
+		opacity: 0.88;
+		max-width: 36rem;
+	}
+
+	.home-hero-cta {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		align-self: flex-start;
+		padding: 0.75rem 1.75rem;
+		font-size: 1rem;
+		font-weight: 600;
+		color: #0a0a0a;
+		background-color: #01d662;
+		border-radius: 0.5rem;
+		text-decoration: none;
+		transition:
+			background-color 150ms ease,
+			transform 150ms ease,
+			box-shadow 150ms ease;
+		box-shadow: 0 2px 8px rgba(1, 214, 98, 0.25);
+	}
+
+	.home-hero-cta:hover {
+		background-color: #00c258;
+		transform: translateY(-1px);
+		box-shadow: 0 4px 14px rgba(1, 214, 98, 0.35);
+		color: #0a0a0a;
+		text-decoration: none;
+	}
+
+	.home-hero-tip {
+		display: flex;
+		flex-direction: column;
+		gap: 0.65rem;
+		padding: 1.25rem 1.35rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: rgba(1, 214, 98, 0.04);
+	}
+
+	:root[data-theme='dark'] .home-hero-tip {
+		background: rgba(1, 214, 98, 0.08);
+	}
+
+	.home-hero-tip-kicker {
+		font-size: 0.8rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: #01d662;
+		text-decoration: none;
+		width: fit-content;
+	}
+
+	.home-hero-tip-kicker:hover {
+		text-decoration: underline;
+		color: #01d662;
+	}
+
+	.home-hero-tip-title {
+		font-size: 1.2rem;
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--sl-color-text);
+		text-decoration: none;
+	}
+
+	.home-hero-tip-title:hover {
+		color: #01d662;
+		text-decoration: underline;
+	}
+
+	.home-hero-tip-description {
+		margin: 0;
+		font-size: 0.95rem;
+		line-height: 1.55;
+		color: var(--sl-color-text);
+		opacity: 0.85;
+	}
+
+	.home-hero-tip-video {
+		margin-top: 0.35rem;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border-radius: 0.5rem;
+		overflow: hidden;
+		border: 1px solid var(--sl-color-gray-5);
+	}
+
+	.home-hero-tip-video iframe {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+</style>
