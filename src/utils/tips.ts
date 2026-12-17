@@ -1,6 +1,23 @@
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 
+/** Extract a YouTube video ID from a watch or youtu.be URL. */
+export function getYouTubeVideoId(videoUrl: string): string | undefined {
+	try {
+		const url = new URL(videoUrl);
+		if (url.hostname.includes('youtube.com')) {
+			return url.searchParams.get('v') ?? undefined;
+		}
+		if (url.hostname === 'youtu.be') {
+			const id = url.pathname.replace(/^\//, '').split('/')[0];
+			return id || undefined;
+		}
+	} catch {
+		return undefined;
+	}
+	return undefined;
+}
+
 export type Tip = {
 	title: string;
 	description: string;
@@ -73,16 +90,7 @@ function utcDayIndex(): number {
 	);
 }
 
-/**
- * Tip shown as "tip of the day" on the homepage (PR2).
- * Uses `featured: true` when set; otherwise rotates by UTC calendar day.
- */
-export async function getTipOfTheDay(locale: string): Promise<Tip | null> {
-	const tips = await getTips(locale);
-	if (tips.length === 0) {
-		return null;
-	}
-
+function selectTipOfTheDay(tips: Tip[]): Tip {
 	const featured = tips.filter((tip) => tip.featured);
 	if (featured.length > 0) {
 		return featured[0];
@@ -96,5 +104,43 @@ export async function getTipOfTheDay(locale: string): Promise<Tip | null> {
 		return a.slug.localeCompare(b.slug);
 	});
 
-	return rotationOrder[utcDayIndex() % rotationOrder.length] ?? null;
+	return rotationOrder[utcDayIndex() % rotationOrder.length]!;
+}
+
+function tipsWithPublishedVideo(tips: Tip[]): Tip[] {
+	return tips.filter((tip) => {
+		const videoUrl = tip.video?.videoUrl;
+		return Boolean(videoUrl && getYouTubeVideoId(videoUrl));
+	});
+}
+
+const NO_TIPS_ERROR = 'No tips found in src/content/docs/tips/ for this locale.';
+
+const NO_HOMEPAGE_TIP_ERROR =
+	'Homepage tip card requires at least one tip with video frontmatter (video.videoUrl). English is used as fallback for other locales.';
+
+/**
+ * Tip of the day for a locale. Uses `featured: true` when set; otherwise rotates by UTC calendar day.
+ */
+export async function getTipOfTheDay(locale: string): Promise<Tip> {
+	const tips = await getTips(locale);
+	if (tips.length === 0) {
+		throw new Error(NO_TIPS_ERROR);
+	}
+	return selectTipOfTheDay(tips);
+}
+
+/**
+ * Tip of the day for the homepage: current locale first, then English.
+ * Only tips that include `video.videoUrl` are eligible (draft tips without a video are skipped).
+ */
+export async function getHomepageTip(locale: string): Promise<{ tip: Tip; tipLocale: string }> {
+	const localesToTry = locale === 'en' || !locale ? ['en'] : [locale, 'en'];
+	for (const loc of localesToTry) {
+		const eligible = tipsWithPublishedVideo(await getTips(loc));
+		if (eligible.length > 0) {
+			return { tip: selectTipOfTheDay(eligible), tipLocale: loc };
+		}
+	}
+	throw new Error(NO_HOMEPAGE_TIP_ERROR);
 }

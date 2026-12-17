@@ -63,6 +63,23 @@ test.describe('Explore Panel', () => {
 		expect(href).toMatch(/\/courses\//);
 	});
 
+	test('closes panel when mouse leaves the Explore button for another header control', async ({
+		page,
+	}) => {
+		await page.goto('/');
+
+		const exploreButton = page.getByRole('button', { name: /explore/i });
+		await exploreButton.hover();
+
+		const panel = page.getByTestId('explore-panel');
+		await expect(panel).toBeVisible();
+
+		const searchButton = page.getByRole('button', { name: /search/i });
+		await searchButton.hover();
+
+		await expect(panel).not.toBeVisible();
+	});
+
 	test('closes panel when mouse leaves the panel', async ({ page }) => {
 		await page.goto('/');
 

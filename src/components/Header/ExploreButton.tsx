@@ -4,11 +4,17 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ExploreButtonProps {
 	onMouseEnter: () => void;
+	onMouseLeave: () => void;
 	isOpen: boolean;
 	label: string;
 }
 
-export const ExploreButton: React.FC<ExploreButtonProps> = ({ onMouseEnter, isOpen, label }) => {
+export const ExploreButton: React.FC<ExploreButtonProps> = ({
+	onMouseEnter,
+	onMouseLeave,
+	isOpen,
+	label,
+}) => {
 	return (
 		<Button
 			type="button"
@@ -16,6 +22,7 @@ export const ExploreButton: React.FC<ExploreButtonProps> = ({ onMouseEnter, isOp
 			size="default"
 			className="mr-2"
 			onMouseEnter={onMouseEnter}
+			onMouseLeave={onMouseLeave}
 			aria-expanded={isOpen}
 			aria-haspopup="true"
 			aria-controls="explore-panel"

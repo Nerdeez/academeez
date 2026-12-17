@@ -47,7 +47,12 @@ export const ExploreContainer: React.FC<ExploreContainerProps> = ({ courses, exp
 
 	return (
 		<>
-			<ExploreButton onMouseEnter={handleOpen} isOpen={isOpen} label={exploreLabel} />
+			<ExploreButton
+				onMouseEnter={handleOpen}
+				onMouseLeave={handleClose}
+				isOpen={isOpen}
+				label={exploreLabel}
+			/>
 			<ExplorePanel
 				isOpen={isOpen}
 				onMouseEnter={handleCancelClose}
