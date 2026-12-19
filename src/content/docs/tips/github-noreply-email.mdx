@@ -1,0 +1,54 @@
+---
+title: Stop using your private email in Git commit metadata
+description: description: If `user.email` is your real inbox and you push to a public repo, anyone who clones can read that address in Git history. Use GitHub’s no-reply email in `git config`, turn on the right Settings → Emails toggles, and avoid exposing your private email in commit metadata.
+publishDate: 2026-12-18
+authors:
+  - yariv-katz
+---
+
+Tons of developers are doing this mistake...
+to demonstrate we will clone a popular repository [ohmyzsh](https://github.com/ohmyzsh/ohmyzsh):
+
+```bash
+git clone https://github.com/ohmyzsh/ohmyzsh.git
+cd ohmyzsh
+```
+
+Now that we have the git history of ohmyzsh we can inspect the commit metadata:
+
+```bash
+git show -s --format=fuller HEAD
+git show -s --format=fuller HEAD~1
+git show -s --format=fuller HEAD~2
+git show -s --format=fuller HEAD~3
+```
+
+We are looking at the last few commits in the repo—you might need to inspect **more or fewer** than these four (`HEAD~4`, `HEAD~5`, …) until you notice the mix. Some authors still put a **private inbox** in the **Author** line, exposed to anyone who clones. Others use GitHub’s no-reply address, which looks like `ID+username@users.noreply.github.com`.
+
+**Stop using your private email** in commit metadata—on a public repo it is **completely exposed** to everyone who clones.
+
+## GitHub no-reply email
+
+Configure Git to use **your** GitHub no-reply address:
+
+1. Copy the exact value from [Settings → Emails](https://github.com/settings/emails) (under **Keep my email addresses private**).
+2. Point `user.email` at that address:
+
+```bash
+git config --global user.email "ID+username@users.noreply.github.com"
+```
+
+Use your account’s real noreply string—not the placeholder above.
+
+`--global` makes this the default for every repository on your machine. You can still override it in one repo by running the same command **without** `--global` inside that repository.
+
+## GitHub email settings
+
+On the same [Settings → Emails](https://github.com/settings/emails) page, turn on two toggles so GitHub helps catch mistakes:
+
+1. **Keep my email addresses private**
+2. **Block command line pushes that expose my email** (this option appears after the first toggle is on)
+
+With blocking enabled, GitHub can **reject a push** when the commits you are pushing still carry a verified private address on your account—not your noreply address.
+
+Read more in [Keep Your Email Out of Git History](/courses/github/commit-email-privacy)—the full lesson on noreply in `git config`, GitHub email settings, and why private addresses in public history are hard to take back.
