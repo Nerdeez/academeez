@@ -7,19 +7,7 @@ import {
 	CarouselPrevious,
 } from '../Carousel';
 
-export interface Lesson {
-	title: string;
-	slug: string;
-}
-
-export interface Course {
-	title: string;
-	slug: string;
-	description?: string;
-	icon?: string;
-	locale: string;
-	lessons?: Lesson[];
-}
+import type { Course } from '../../types/course';
 
 interface CourseListProps {
 	courses: Course[];

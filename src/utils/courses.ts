@@ -1,22 +1,55 @@
 import { getCollection } from 'astro:content';
-import type { Course } from '../components/Header/CourseList';
+import { getThumbnailBySlug } from '../components/utils';
+import type { Course, CourseCardData, CourseLesson } from '../types/course';
+import {
+	getCourseCatalogEntry,
+	getCourseDisplayTitle,
+	getCourseIconName,
+	getCourseIconSrc,
+	sortCoursesByCatalog,
+} from './course-catalog';
+import { getYouTubeVideoId } from './tips';
 
-// Module-level cache for courses by locale
 const coursesCache = new Map<string, Course[]>();
+type Docs = Awaited<ReturnType<typeof getCollection<'docs'>>>;
 
-/**
- * Get all lessons for a course by filtering and sorting documents
- */
+const TEASER_LESSON_COUNT = 3;
+
+function localePrefixFor(locale: string): string {
+	return locale === 'en' || !locale ? '' : `/${locale}`;
+}
+
+function youtubePoster(videoId: string): string {
+	return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+}
+
+function lessonMediaFromDoc(
+	lessonDoc: Docs[number],
+	contentLocale: string
+): Pick<CourseLesson, 'durationSeconds' | 'videoId' | 'posterUrl'> {
+	const videoUrl = lessonDoc.data.video?.videoUrl;
+	const candidate = videoUrl ? getYouTubeVideoId(videoUrl) : undefined;
+	const videoId = candidate && /^[\w-]{11}$/.test(candidate) ? candidate : undefined;
+	const localeForThumb = contentLocale === 'en' ? '' : contentLocale;
+	const builtThumb = getThumbnailBySlug(lessonDoc.id, localeForThumb)?.src;
+	const posterUrl = builtThumb ?? (videoId ? youtubePoster(videoId) : undefined);
+
+	return {
+		durationSeconds: lessonDoc.data.video?.duration,
+		videoId,
+		posterUrl,
+	};
+}
+
 function getCourseLessons(
 	coursePrefix: string,
-	allDocs: Awaited<ReturnType<typeof getCollection<'docs'>>>
-) {
+	allDocs: Docs,
+	contentLocale: string
+): CourseLesson[] {
 	return allDocs
 		.filter((lessonDoc) => {
-			// Include lessons that start with the course prefix but exclude the index page itself
 			return (
-				lessonDoc.id.startsWith(coursePrefix) &&
-				lessonDoc.id !== `${coursePrefix}` &&
+				lessonDoc.id.startsWith(`${coursePrefix}/`) &&
 				lessonDoc.id !== `${coursePrefix}/index` &&
 				lessonDoc.id !== `${coursePrefix}/index.mdx` &&
 				lessonDoc.data.template === 'doc' &&
@@ -24,76 +57,118 @@ function getCourseLessons(
 			);
 		})
 		.sort((a, b) => {
-			return (a.data.sidebar?.order || 0) - (b.data.sidebar?.order || 0);
+			return (
+				(a.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER) -
+					(b.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id)
+			);
 		})
 		.map((lessonDoc) => ({
 			title: lessonDoc.data.title,
 			slug: lessonDoc.id,
+			...lessonMediaFromDoc(lessonDoc, contentLocale),
 		}));
 }
 
+function toCourseCard(course: Course, overview: Docs[number] | undefined): CourseCardData {
+	const contentLocale = course.locale;
+	const iconName = course.icon ?? getCourseIconName(course.slug, contentLocale);
+	const iconSrc = getCourseIconSrc(iconName);
+	const lessons = course.lessons ?? [];
+
+	const totalDurationSeconds = lessons.reduce(
+		(sum, lesson) => sum + (lesson.durationSeconds ?? 0),
+		0
+	);
+
+	const overviewMedia = overview && lessonMediaFromDoc(overview, contentLocale);
+	const firstVideoLesson = lessons.find((lesson) => lesson.videoId);
+	const overviewPoster =
+		overview && getThumbnailBySlug(overview.id, contentLocale === 'en' ? '' : contentLocale)?.src;
+	const defaultPosterUrl =
+		overviewPoster ??
+		overviewMedia?.posterUrl ??
+		firstVideoLesson?.posterUrl ??
+		lessons.find((lesson) => lesson.posterUrl)?.posterUrl ??
+		iconSrc;
+
+	const teaserLessons = lessons.slice(0, TEASER_LESSON_COUNT).map((lesson) => ({
+		title: lesson.title,
+		href: `/${lesson.slug}`,
+		durationSeconds: lesson.durationSeconds,
+		videoId: lesson.videoId,
+		posterUrl: lesson.posterUrl,
+	}));
+
+	return {
+		slug: course.slug,
+		title: course.title,
+		description:
+			course.description ?? getCourseCatalogEntry(course.slug, contentLocale)?.description,
+		iconSrc,
+		courseHref: overview ? `/${overview.id}` : `/${lessons[0].slug}`,
+		lessonCount: lessons.length,
+		totalDurationSeconds,
+		teaserLessons,
+		defaultPreview: {
+			posterUrl: defaultPosterUrl,
+			videoId: overviewMedia?.videoId ?? firstVideoLesson?.videoId,
+		},
+	};
+}
+
 /**
- * Aggregates all courses from the content collection for a given locale.
- * Results are cached per locale to avoid reprocessing on every page render.
- *
- * @param locale - The current locale (e.g., 'en', 'he')
- * @returns Array of Course objects
+ * Get all courses for a given locale (header explore panel and legacy uses).
  */
 export async function getCourses(locale: string): Promise<Course[]> {
-	// Check cache first
 	const cacheKey = locale || 'en';
 	if (coursesCache.has(cacheKey)) {
 		return coursesCache.get(cacheKey)!;
 	}
 
-	// Get all documents (Astro caches this internally)
+	const contentLocale = cacheKey;
 	const allDocs = await getCollection('docs');
-
-	// Filter for course index pages - these are specifically index.mdx files at courses/{coursename}/index.mdx
-	// that match the current locale
-	const localePrefix = locale === 'en' || !locale ? '' : `${locale}/`;
+	const localePrefix = localePrefixFor(contentLocale).slice(1);
+	const prefix = localePrefix ? `${localePrefix}/courses/` : 'courses/';
 	const courseIndexPages = allDocs.filter((doc) => {
-		// Match only files that end with /index.mdx (i.e., index.mdx files)
-		const coursePattern = new RegExp(`^${localePrefix}courses/([^/]+)/index\\.mdx$`);
-		return coursePattern.test(doc.id) && doc.data.template === 'doc';
+		return (
+			doc.id.startsWith(prefix) &&
+			!doc.id.slice(prefix.length).includes('/') &&
+			doc.data.template === 'doc'
+		);
 	});
 
-	// Extract unique courses by slug (remove /index suffix and locale prefix)
 	const coursesMap = new Map<string, Course>();
 
-	// First, add courses that have index.mdx files
 	for (const doc of courseIndexPages) {
-		const match = doc.id.match(new RegExp(`^${localePrefix}courses/([^/]+)`));
+		const match = doc.id.match(new RegExp(`^${prefix}([^/]+)`));
 		if (match) {
 			const slug = match[1];
-			const key = `${locale}-${slug}`;
+			const key = `${contentLocale}-${slug}`;
 			if (!coursesMap.has(key)) {
-				// Get all lessons for this course
-				const coursePrefix = locale === 'en' ? `courses/${slug}` : `${locale}/courses/${slug}`;
-				const courseLessons = getCourseLessons(coursePrefix, allDocs);
+				const coursePrefix =
+					contentLocale === 'en' ? `courses/${slug}` : `${contentLocale}/courses/${slug}`;
+				const courseLessons = getCourseLessons(coursePrefix, allDocs, contentLocale);
 
 				coursesMap.set(key, {
-					title: doc.data.title,
+					title: getCourseDisplayTitle(slug, doc.data.title, contentLocale),
 					slug,
 					description: doc.data.description,
-					locale,
+					icon: getCourseIconName(slug, contentLocale),
+					locale: contentLocale,
 					lessons: courseLessons,
 				});
 			}
 		}
 	}
 
-	// Also find courses that have lessons but no index.mdx file
-	// Get all course directories by finding all docs that are in a course directory
 	const courseDirectories = new Set<string>();
 	for (const doc of allDocs) {
-		const coursePattern = new RegExp(`^${localePrefix}courses/([^/]+)`);
+		const coursePattern = new RegExp(`^${prefix}([^/]+)`);
 		if (coursePattern.test(doc.id) && doc.data.template === 'doc') {
 			const match = doc.id.match(coursePattern);
 			if (match) {
 				const slug = match[1];
-				const key = `${locale}-${slug}`;
-				// Only add if we haven't already added this course (from index.mdx)
+				const key = `${contentLocale}-${slug}`;
 				if (!coursesMap.has(key)) {
 					courseDirectories.add(slug);
 				}
@@ -101,31 +176,34 @@ export async function getCourses(locale: string): Promise<Course[]> {
 		}
 	}
 
-	// For courses without index.mdx, create course entries from the directory name
 	for (const slug of courseDirectories) {
-		const key = `${locale}-${slug}`;
-		const coursePrefix = locale === 'en' ? `courses/${slug}` : `${locale}/courses/${slug}`;
+		const key = `${contentLocale}-${slug}`;
+		const coursePrefix =
+			contentLocale === 'en' ? `courses/${slug}` : `${contentLocale}/courses/${slug}`;
+		const courseLessons = getCourseLessons(coursePrefix, allDocs, contentLocale);
 
-		// Get all lessons for this course
-		const courseLessons = getCourseLessons(coursePrefix, allDocs);
-
-		// Only add course if it has at least one lesson
 		if (courseLessons.length > 0) {
-			// Capitalize first letter and format slug as title
 			const title = slug.charAt(0).toUpperCase() + slug.slice(1).replace(/-/g, ' ');
 			coursesMap.set(key, {
-				title,
+				title: getCourseDisplayTitle(slug, title, contentLocale),
 				slug,
-				locale,
+				icon: getCourseIconName(slug, contentLocale),
+				locale: contentLocale,
 				lessons: courseLessons,
 			});
 		}
 	}
 
-	const courses = Array.from(coursesMap.values());
-
-	// Cache the result
+	const courses = sortCoursesByCatalog(Array.from(coursesMap.values()), contentLocale);
 	coursesCache.set(cacheKey, courses);
-
 	return courses;
+}
+
+/** Course catalog cards for splash pages (homepage and /courses). */
+export async function getCourseCards(locale: string): Promise<CourseCardData[]> {
+	const cacheKey = locale || 'en';
+	const [courses, docs] = await Promise.all([getCourses(cacheKey), getCollection('docs')]);
+	const byId = new Map(docs.map((doc) => [doc.id, doc]));
+	const prefix = `${localePrefixFor(cacheKey)}/courses/`.slice(1);
+	return courses.map((course) => toCourseCard(course, byId.get(`${prefix}${course.slug}`)));
 }
