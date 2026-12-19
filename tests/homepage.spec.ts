@@ -9,12 +9,18 @@
 import { test, expect } from './fixtures/coverage';
 
 test.describe('homepage', () => {
-	test('bug - image on LessonCard in locale', async ({ page }) => {
+	test('locale homepage shows course catalog cards', async ({ page }) => {
 		await page.goto('/he');
-		// All lesson thumbnails on the page
-		const thumbs = page.getByTestId('lesson-thumbnail');
-		const count = await thumbs.count();
-		expect(count).toBeGreaterThan(0);
+		await expect(page.getByTestId('course-card-list')).toBeVisible();
+		await expect(page.getByTestId('course-card').first()).toBeVisible();
+	});
+
+	test('homepage lists courses with preview and start action', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: /^Courses$/i, level: 2 })).toBeVisible();
+		await expect(page.getByTestId('course-card').first()).toBeVisible();
+		await expect(page.getByTestId('course-preview').first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /start course/i }).first()).toBeVisible();
 	});
 
 	test('homepage hero shows brand and tip of the day', async ({ page }) => {

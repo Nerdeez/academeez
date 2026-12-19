@@ -1,0 +1,11 @@
+---
+import { CourseCardList } from './CourseCard/CourseCardList';
+import { getCourseCards } from '../utils/courses';
+
+const locale = Astro.currentLocale || 'en';
+const courses = await getCourseCards(locale);
+---
+
+<div class="course-catalog w-full">
+	<CourseCardList client:visible courses={courses} locale={locale} />
+</div>

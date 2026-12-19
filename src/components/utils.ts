@@ -29,13 +29,10 @@ export function getThumbnailBySlug(slug: string, locale: string): { src: string 
 			: slug
 		: slug;
 
-	const entry = Object.entries(thumbnails).find(([path]) => {
-		return (
-			path.endsWith(`/docs/${normalizedSlug}/thumbnail.png`) ||
-			path.endsWith(`/docs/${normalizedSlug}/index/thumbnail.png`)
-		);
-	});
-	return entry?.[1]; // the built URL
+	const find = (id: string) =>
+		thumbnails[`/src/content/docs/${id}/thumbnail.png`] ??
+		thumbnails[`/src/content/docs/${id}/index/thumbnail.png`];
+	return find(slug) ?? find(normalizedSlug);
 }
 
 export function getLocaleFromDoc(doc: CollectionEntry<'docs'>): string {
