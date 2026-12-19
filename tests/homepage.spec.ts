@@ -16,13 +16,12 @@ test.describe('homepage', () => {
 		await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
 	});
 
-	test('loads lesson thumbnails on the homepage', async ({ page }) => {
+	test('homepage lists courses with preview and start action', async ({ page }) => {
 		await page.goto('/');
-		const thumbnail = page.getByTestId('lesson-thumbnail').first();
-		await expect(thumbnail).toBeVisible();
-		await expect
-			.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
-			.toBeGreaterThan(0);
+		await expect(page.getByRole('heading', { name: /^Courses$/i, level: 2 })).toBeVisible();
+		await expect(page.getByTestId('course-card').first()).toBeVisible();
+		await expect(page.getByTestId('course-preview').first()).toBeVisible();
+		await expect(page.getByRole('link', { name: /start course/i }).first()).toBeVisible();
 	});
 
 	test('homepage hero shows brand and tip of the day', async ({ page }) => {
