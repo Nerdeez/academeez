@@ -12,20 +12,19 @@ import type { CollectionEntry } from 'astro:content';
 export const CourseCarousel: FC<{
 	title: string;
 	courseLink: string;
-	locale: string;
 	articles: CollectionEntry<'docs'>[];
-}> = ({ title, courseLink = title.toLowerCase(), locale, articles }) => {
+}> = ({ title, courseLink = title.toLowerCase(), articles }) => {
 	return (
 		<div className="not-content">
 			<h4>
-				<a href={`${locale}/courses/${courseLink}`}>{title}</a>
+				<a href={`/courses/${courseLink}`}>{title}</a>
 			</h4>
 			<br />
 			<Carousel>
 				<CarouselContent>
 					{articles.map((article) => (
 						<CarouselItem className="basis-1/3" key={article.id}>
-							<LessonCard locale={locale} article={article} />
+							<LessonCard article={article} />
 						</CarouselItem>
 					))}
 				</CarouselContent>

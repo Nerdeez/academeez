@@ -206,18 +206,6 @@ export default defineConfig({
 				dark: './src/assets/logo-light.svg',
 				replacesTitle: true,
 			},
-			defaultLocale: 'root',
-			locales: {
-				root: {
-					label: 'English',
-					lang: 'en',
-				},
-				he: {
-					label: 'עברית',
-					dir: 'rtl',
-					lang: 'he',
-				},
-			},
 			social: [
 				{
 					href: 'https://x.com/academeez?ref=academeez',

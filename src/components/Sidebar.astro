@@ -8,17 +8,13 @@ import {
 	BreadcrumbSeparator,
 } from './Breadcrumb';
 
-import { getEntry } from 'astro:content';
-import { isRtl } from './utils';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
 import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 
 type SidebarEntry = StarlightRouteData['sidebar'][number];
 type SidebarGroup = Extract<SidebarEntry, { type: 'group' }>;
-
-const locale = Astro.currentLocale || 'en';
 
 function findMyParents(
 	sidebar: Array<SidebarEntry>,
@@ -45,11 +41,6 @@ function findMyParents(
 const parents: SidebarEntry[] = findMyParents(
 	Astro.locals.starlightRoute.sidebar
 ) as SidebarEntry[];
-
-const i18n = await getEntry('i18n', locale);
-const isRtlLocale = isRtl(locale);
-
-const Separator = isRtlLocale ? ChevronLeft : ChevronRight;
 ---
 
 {
@@ -60,19 +51,19 @@ const Separator = isRtlLocale ? ChevronLeft : ChevronRight;
 					<BreadcrumbList>
 						<BreadcrumbItem>
 							<BreadcrumbLink className="hover:text-green no-underline" href="/">
-								{i18n?.data['breadcrumbs.home']}
+								Home
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator className="flex">
-							<Separator size={16} />
+							<ChevronRight size={16} />
 						</BreadcrumbSeparator>
 						<BreadcrumbItem>
 							<BreadcrumbLink className="hover:text-green no-underline" href="/courses">
-								{i18n?.data['breadcrumbs.courses']}
+								Courses
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator className="flex">
-							<Separator size={16} />
+							<ChevronRight size={16} />
 						</BreadcrumbSeparator>
 						<BreadcrumbItem>
 							<BreadcrumbPage>{parents[0].label}</BreadcrumbPage>

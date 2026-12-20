@@ -1,8 +1,5 @@
 ---
 import config from 'virtual:starlight/user-config';
-import { getEntry } from 'astro:content';
-
-import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import Search from 'virtual:starlight/components/Search';
 import SiteTitle from 'virtual:starlight/components/SiteTitle';
 import SocialIcons from 'virtual:starlight/components/SocialIcons';
@@ -16,20 +13,14 @@ import { getCourses } from '../../utils/courses';
 const shouldRenderSearch =
 	config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
 
-// Get courses for the current locale (cached per locale)
-const currentLocale = Astro.currentLocale || 'en';
-const courses = await getCourses(currentLocale);
-
-// Get i18n translations for the current locale
-const i18n = await getEntry('i18n', currentLocale);
-const exploreLabel = i18n?.data['header.explore'] || 'Explore';
+const courses = await getCourses();
 ---
 
 <div class="header">
 	<div class="title-wrapper sl-flex">
 		<SiteTitle />
 		<div class="header-explore-wrapper">
-			<ExploreContainer courses={courses} exploreLabel={exploreLabel} client:load />
+			<ExploreContainer courses={courses} client:load />
 		</div>
 	</div>
 	<div class="sl-flex print:hidden">
@@ -40,7 +31,6 @@ const exploreLabel = i18n?.data['header.explore'] || 'Explore';
 			<SocialIcons />
 		</div>
 		<ThemeSelect />
-		<LanguageSelect />
 	</div>
 </div>
 
@@ -82,11 +72,6 @@ const exploreLabel = i18n?.data['header.explore'] || 'Explore';
 		.social-icons {
 			gap: 1rem;
 			align-items: center;
-		}
-		.social-icons::after {
-			content: '';
-			height: 2rem;
-			border-inline-end: 1px solid var(--sl-color-gray-5);
 		}
 
 		@media (min-width: 50rem) {

@@ -6,10 +6,9 @@ import { EXPLORE_PANEL_CLOSE_DELAY_MS } from './constants';
 
 interface ExploreContainerProps {
 	courses: Course[];
-	exploreLabel: string;
 }
 
-export const ExploreContainer: React.FC<ExploreContainerProps> = ({ courses, exploreLabel }) => {
+export const ExploreContainer: React.FC<ExploreContainerProps> = ({ courses }) => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
@@ -47,12 +46,7 @@ export const ExploreContainer: React.FC<ExploreContainerProps> = ({ courses, exp
 
 	return (
 		<>
-			<ExploreButton
-				onMouseEnter={handleOpen}
-				onMouseLeave={handleClose}
-				isOpen={isOpen}
-				label={exploreLabel}
-			/>
+			<ExploreButton onMouseEnter={handleOpen} onMouseLeave={handleClose} isOpen={isOpen} />
 			<ExplorePanel
 				isOpen={isOpen}
 				onMouseEnter={handleCancelClose}

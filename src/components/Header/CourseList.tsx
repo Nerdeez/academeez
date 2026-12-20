@@ -17,7 +17,6 @@ export interface Course {
 	slug: string;
 	description?: string;
 	icon?: string;
-	locale: string;
 	lessons?: Lesson[];
 }
 
@@ -25,29 +24,17 @@ interface CourseListProps {
 	courses: Course[];
 }
 
-/**
- * Get the locale prefix for a given locale string
- * Returns an empty string for 'en' or undefined/null locales, otherwise returns '/{locale}'
- */
-function getLocalePrefix(locale: string | undefined): string {
-	return locale === 'en' || !locale ? '' : `/${locale}`;
-}
-
 export const CourseList: React.FC<CourseListProps> = ({ courses }) => {
 	return (
 		<Carousel className="w-full" data-testid="course-list">
 			<CarouselContent className="-ml-2 md:-ml-4">
 				{courses.map((course) => {
-					const localePrefix = getLocalePrefix(course.locale);
-					const courseHref = `${localePrefix}/courses/${course.slug}`;
+					const courseHref = `/courses/${course.slug}`;
 					const iconName = course.icon || course.slug;
 					const icon = `/icons/${iconName}.svg`;
 
 					return (
-						<CarouselItem
-							key={`${course.locale}-${course.slug}`}
-							className="pl-2 md:pl-4 basis-auto"
-						>
+						<CarouselItem key={course.slug} className="pl-2 md:pl-4 basis-auto">
 							<div className="w-64" data-testid="course-item">
 								<div className="block h-full">
 									<a
@@ -78,7 +65,6 @@ export const CourseList: React.FC<CourseListProps> = ({ courses }) => {
 											data-testid="course-lessons"
 										>
 											{course.lessons.map((lesson) => {
-												// Lesson slug already includes locale prefix, so use it directly
 												const lessonHref = `/${lesson.slug}`;
 												return (
 													<li key={lesson.slug} className="text-left">

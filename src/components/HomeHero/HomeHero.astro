@@ -1,30 +1,7 @@
 ---
-import { getEntry } from 'astro:content';
 import { getHomepageTip, getYouTubeVideoId } from '../../utils/tips';
 
-const locale = Astro.currentLocale || 'en';
-const isRTL = locale === 'he';
-
-const i18n = await getEntry('i18n', locale);
-const title = (i18n?.data['hero.title'] as string) || 'Learn to Code';
-const description =
-	(i18n?.data['hero.description'] as string) ||
-	'Free, open-source courses on React, Angular, Terraform, Git, and more.';
-const buttonText = (i18n?.data['hero.buttonText'] as string) || 'Explore Courses';
-const tipOfTheDayLabel = (i18n?.data['hero.tipOfTheDay'] as string) || 'Tip of the day';
-
-function localePrefixFor(lang: string): string {
-	return lang === 'en' || !lang ? '' : `/${lang}`;
-}
-
-const localePrefix = localePrefixFor(locale);
-const coursesHref = `${localePrefix}/courses`;
-
-const { tip, tipLocale } = await getHomepageTip(locale);
-
-const tipLocalePrefix = localePrefixFor(tipLocale);
-const tipsIndexHref = `${tipLocalePrefix}/tips`;
-const tipPageHref = `${tipLocalePrefix}/tips/${tip.slug}`;
+const tip = await getHomepageTip();
 const videoUrl = tip.video?.videoUrl;
 if (!videoUrl) {
 	throw new Error('Homepage tip must include video.videoUrl');
@@ -35,18 +12,18 @@ if (!embedVideoId) {
 }
 ---
 
-<section class:list={['home-hero', isRTL && 'home-hero--rtl']} dir={isRTL ? 'rtl' : 'ltr'}>
+<section class="home-hero">
 	<div class="home-hero-brand">
-		<h1 class="hero-title">{title}</h1>
-		<p class="home-hero-description">{description}</p>
-		<a class="home-hero-cta" href={coursesHref}>{buttonText}</a>
+		<h1 class="hero-title">Expert Free Courses</h1>
+		<p class="home-hero-description">
+			Free, open-source courses. No registration, no clickbait, no bullshit.
+		</p>
+		<a class="home-hero-cta" href="/courses">Explore Courses</a>
 	</div>
 
 	<aside class="home-hero-tip" aria-labelledby="home-hero-tip-heading">
-		<a href={tipsIndexHref} class="home-hero-tip-kicker" id="home-hero-tip-heading">
-			{tipOfTheDayLabel}
-		</a>
-		<a href={tipPageHref} class="home-hero-tip-title">
+		<a href="/tips" class="home-hero-tip-kicker" id="home-hero-tip-heading"> Tip of the day </a>
+		<a href={`/tips/${tip.slug}`} class="home-hero-tip-title">
 			{tip.title}
 		</a>
 		<p class="home-hero-tip-description">{tip.description}</p>

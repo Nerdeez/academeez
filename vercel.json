@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "corepack enable && corepack prepare pnpm@10.23.0 --activate && node -v && pnpm -v && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build"
+  "buildCommand": "pnpm build",
+  "redirects": [
+    { "source": "/he", "destination": "/", "statusCode": 301 },
+    {
+      "source": "/he/courses/react/best-practice/props-recommendations",
+      "destination": "/courses/react/props/recommendations",
+      "statusCode": 301
+    },
+    { "source": "/he/:path*", "destination": "/:path*", "statusCode": 301 }
+  ]
 }

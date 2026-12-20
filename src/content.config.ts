@@ -7,7 +7,7 @@
  * @version 0.0.1
  */
 
-import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
+import { docsSchema } from '@astrojs/starlight/schema';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
@@ -23,23 +23,6 @@ const authors = defineCollection({
 
 export const collections = {
 	authors,
-	i18n: defineCollection({
-		loader: glob({ pattern: '**/*.json', base: './src/content/i18n' }),
-		schema: i18nSchema({
-			extend: z.object({
-				'header.courses': z.string(),
-				'header.explore': z.string(),
-				'pagesidebar.authors': z.string(),
-				'pagesidebar.source': z.string(),
-				'breadcrumbs.home': z.string(),
-				'breadcrumbs.courses': z.string(),
-				'pagetitle.publish': z.string(),
-				'footer.tips': z.string(),
-				'footer.tipsBrowse': z.string(),
-				'tips.empty': z.string(),
-			}),
-		}),
-	}),
 	docs: defineCollection({
 		loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/docs' }),
 		schema: docsSchema({

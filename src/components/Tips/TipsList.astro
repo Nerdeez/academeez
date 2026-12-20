@@ -1,29 +1,17 @@
 ---
-import { getEntry } from 'astro:content';
 import { getTips } from '../../utils/tips';
 
-const locale = Astro.currentLocale || 'en';
-const tips = await getTips(locale);
-
-const i18n = await getEntry('i18n', locale);
-const emptyMessage =
-	(i18n?.data['tips.empty'] as string) || 'New tips are on the way. Check back soon.';
-
-function getLocalePrefix(currentLocale: string): string {
-	return currentLocale === 'en' || !currentLocale ? '' : `/${currentLocale}`;
-}
-
-const localePrefix = getLocalePrefix(locale);
+const tips = await getTips();
 ---
 
 {
 	tips.length === 0 ? (
-		<p class="tips-empty">{emptyMessage}</p>
+		<p class="tips-empty">New tips are on the way. Check back soon.</p>
 	) : (
 		<ul class="tips-list">
 			{tips.map((tip) => (
 				<li class="tips-list-item">
-					<a href={`${localePrefix}/tips/${tip.slug}`} class="tips-list-link">
+					<a href={`/tips/${tip.slug}`} class="tips-list-link">
 						<span class="tips-list-title">{tip.title}</span>
 						{tip.description ? <span class="tips-list-description">{tip.description}</span> : null}
 					</a>

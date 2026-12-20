@@ -7,23 +7,10 @@ interface Props {
 	courseLink: string;
 }
 
-let locale = Astro.currentLocale;
-if (locale === 'en' || !locale) {
-	locale = '';
-} else {
-	locale = `/${locale}`;
-}
-
 const courseLink = Astro.props.courseLink || Astro.props.title.toLowerCase();
+const prefix = `courses/${courseLink}`;
 
 const collections = await getCollection('docs', (content) => {
-	let prefix = '';
-	if (locale) {
-		prefix = `${locale.substring(1)}/courses/${courseLink}`;
-	} else {
-		prefix = `courses/${courseLink}`;
-	}
-
 	// Match either the exact course root (`courses/git`) or its direct descendants
 	// (`courses/git/...`), but avoid prefix collisions like `courses/github`.
 	const isInCourse = content.id === prefix || content.id.startsWith(`${prefix}/`);
@@ -38,4 +25,4 @@ const collections = await getCollection('docs', (content) => {
 });
 ---
 
-<CourseCarousel client:load {...Astro.props} locale={locale} articles={collections} />
+<CourseCarousel client:load {...Astro.props} articles={collections} />
