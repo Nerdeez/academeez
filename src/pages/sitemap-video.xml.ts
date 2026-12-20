@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { getThumbnailBySlug, getLocaleFromDoc } from '~/components/utils';
+import { getThumbnailBySlug } from '~/components/utils';
 
 export async function GET() {
 	const allDocs = await getCollection('docs');
@@ -13,8 +13,7 @@ export async function GET() {
 
 	for (const video of videos) {
 		const { data, id: slug } = video;
-		const locale = getLocaleFromDoc(video);
-		const thumbnail = getThumbnailBySlug(slug, locale);
+		const thumbnail = getThumbnailBySlug(slug);
 		const thumbnailSrc = thumbnail?.src;
 		const description = data.description?.trim() || '';
 		const publishDate =

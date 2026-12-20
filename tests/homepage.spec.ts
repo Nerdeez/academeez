@@ -9,12 +9,20 @@
 import { test, expect } from './fixtures/coverage';
 
 test.describe('homepage', () => {
-	test('bug - image on LessonCard in locale', async ({ page }) => {
-		await page.goto('/he');
-		// All lesson thumbnails on the page
-		const thumbs = page.getByTestId('lesson-thumbnail');
-		const count = await thumbs.count();
-		expect(count).toBeGreaterThan(0);
+	test('serves English without a language selector or translated alternates', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+		await expect(page.getByRole('combobox', { name: /select language/i })).toHaveCount(0);
+		await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+	});
+
+	test('loads lesson thumbnails on the homepage', async ({ page }) => {
+		await page.goto('/');
+		const thumbnail = page.getByTestId('lesson-thumbnail').first();
+		await expect(thumbnail).toBeVisible();
+		await expect
+			.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(0);
 	});
 
 	test('homepage hero shows brand and tip of the day', async ({ page }) => {

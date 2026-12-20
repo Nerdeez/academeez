@@ -1,12 +1,8 @@
 ---
 import Default from '@astrojs/starlight/components/PageSidebar.astro';
-import { getEntry } from 'astro:content';
 
 const data = Astro.locals.starlightRoute.entry.data;
 const sources = data.sources || [];
-
-const locale = Astro.currentLocale || 'en';
-const i18n = await getEntry('i18n', locale);
 ---
 
 <Default {...Astro.props} />
@@ -16,7 +12,7 @@ const i18n = await getEntry('i18n', locale);
 		<>
 			<hr />
 			<div class="p-4 not-content">
-				<h3 class="mb-2">{i18n?.data['pagesidebar.source']}</h3>
+				<h3 class="mb-2">Source Code</h3>
 			</div>
 		</>
 	)

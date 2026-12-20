@@ -3,8 +3,6 @@ import Default from '@astrojs/starlight/components/PageTitle.astro';
 import { AvatarFull } from './Avatar';
 import { getEntry } from 'astro:content';
 
-const locale = Astro.currentLocale || 'en';
-
 const data = Astro.locals.starlightRoute.entry.data;
 
 // authors in frontmatter is ["yariv-katz"] -> resolve from the "authors" collection
@@ -16,7 +14,7 @@ const authors = authorsEntries.filter(
 
 const publishDate = new Date(data.publishDate);
 const publishISO = publishDate.toISOString();
-const publishHuman = publishDate.toLocaleDateString(locale, {
+const publishHuman = publishDate.toLocaleDateString('en', {
 	year: 'numeric',
 	month: 'long',
 	day: 'numeric',

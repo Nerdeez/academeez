@@ -8,11 +8,6 @@ declare module 'virtual:starlight/user-config' {
 	export default config;
 }
 
-declare module 'virtual:starlight/components/LanguageSelect' {
-	const Component: import('astro').AstroComponentFactory;
-	export default Component;
-}
-
 declare module 'virtual:starlight/components/Search' {
 	const Component: import('astro').AstroComponentFactory;
 	export default Component;

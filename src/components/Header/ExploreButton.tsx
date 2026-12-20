@@ -6,14 +6,12 @@ interface ExploreButtonProps {
 	onMouseEnter: () => void;
 	onMouseLeave: () => void;
 	isOpen: boolean;
-	label: string;
 }
 
 export const ExploreButton: React.FC<ExploreButtonProps> = ({
 	onMouseEnter,
 	onMouseLeave,
 	isOpen,
-	label,
 }) => {
 	return (
 		<Button
@@ -27,7 +25,7 @@ export const ExploreButton: React.FC<ExploreButtonProps> = ({
 			aria-haspopup="true"
 			aria-controls="explore-panel"
 		>
-			{label}
+			Explore
 			{isOpen ? <ChevronUp className="ml-1 h-4 w-4" /> : <ChevronDown className="ml-1 h-4 w-4" />}
 		</Button>
 	);

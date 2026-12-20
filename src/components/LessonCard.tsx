@@ -13,12 +13,9 @@ import { buttonVariants } from './Button';
 import { cn, getThumbnailBySlug } from './utils';
 import type { CollectionEntry } from 'astro:content';
 
-export const LessonCard: FC<{ article: CollectionEntry<'docs'>; locale: string }> = ({
-	article,
-	locale,
-}) => {
+export const LessonCard: FC<{ article: CollectionEntry<'docs'> }> = ({ article }) => {
 	const slug = article.id;
-	const imageLink = getThumbnailBySlug(slug, locale.substring(1));
+	const imageLink = getThumbnailBySlug(slug);
 
 	return (
 		<Card>
