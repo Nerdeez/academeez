@@ -33,6 +33,7 @@ overrides:
   mermaid>dompurify: 3.5.1
   form-data: 4.0.6
   js-yaml: 4.3.2
+  parse5: 8.1.1
   nanoid: 3.3.18
   '@babel/core': 7.29.7
   mermaid>uuid: 11.1.1
@@ -8162,24 +8163,6 @@ packages:
         integrity: sha512-qPuWvbLgvDGilKc5BoicRovlT4MtYT6JfJyBOMDsKoiT+GiuP5qyrPCnR9HcPECIJJmZh5jRndyNThnhhb/vlA==,
       }
 
-  parse5@5.1.1:
-    resolution:
-      {
-        integrity: sha512-ugq4DFI0Ptb+WWjAdOK16+u/nHfiIrcE+sh8kZMaM0WllQKLI9rOUq6c2b7cwPkXdzfQESqvoqK6ug7U/Yyzug==,
-      }
-
-  parse5@6.0.1:
-    resolution:
-      {
-        integrity: sha512-Ofn/CTFzRGTTxwpNEs9PP93gXShHcTq255nzRYSKe8AkVpZY7e1fpmTfOyoIvjP5HG7Z2ZM7VS9PPhQGW2pOpw==,
-      }
-
-  parse5@7.3.0:
-    resolution:
-      {
-        integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==,
-      }
-
   parse5@8.1.1:
     resolution:
       {
@@ -13139,7 +13122,7 @@ snapshots:
       chalk: 4.1.2
       highlight.js: 10.7.3
       mz: 2.7.0
-      parse5: 5.1.1
+      parse5: 8.1.1
       parse5-htmlparser2-tree-adapter: 6.0.1
       yargs: 16.2.0
 
@@ -14220,7 +14203,7 @@ snapshots:
       hast-util-to-parse5: 8.0.0
       html-void-elements: 3.0.0
       mdast-util-to-hast: 13.2.1
-      parse5: 7.3.0
+      parse5: 8.1.1
       unist-util-position: 5.0.0
       unist-util-visit: 5.0.0
       vfile: 6.0.3
@@ -15620,15 +15603,7 @@ snapshots:
 
   parse5-htmlparser2-tree-adapter@6.0.1:
     dependencies:
-      parse5: 6.0.1
-
-  parse5@5.1.1: {}
-
-  parse5@6.0.1: {}
-
-  parse5@7.3.0:
-    dependencies:
-      entities: 6.0.1
+      parse5: 8.1.1
 
   parse5@8.1.1:
     dependencies:
