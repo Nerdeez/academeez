@@ -6,9 +6,34 @@ authors:
   - yariv-katz
 sidebar:
   order: 14  
+video:
+  videoUrl: https://www.youtube.com/watch?v=uNo0PmG8UCE
+  duration: 865
+  publishDate: 2026-12-22
+  tags:
+    - React
 ---
 
 import CourseSandpack from '~/components/CourseSandpack';
+
+<div class="not-content flex">
+	<iframe
+		class="mx-auto mb-10"
+		width="560"
+		height="315"
+		src="https://www.youtube.com/embed/uNo0PmG8UCE?si=Jtpdm4btsysote94"
+		title="Component state - reacting to the user - video"
+		allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+		allowFullScreen
+		loading="lazy"
+		referrerPolicy="strict-origin-when-cross-origin"
+		aria-label="Component state - reacting to the user - video"
+		aria-describedby="iframe-video-description"
+	/>
+</div>
+<span id="iframe-video-description" class="sr-only">
+This video introduces component state in React with useState: how events like a button click update stored state, trigger a re-render, and change what the component returns on screen.
+</span>
 
 There are times when we want our React component to react to an event.
 An event can be a button click, a timer, a server response, etc.
