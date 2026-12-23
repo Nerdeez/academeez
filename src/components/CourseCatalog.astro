@@ -1,0 +1,10 @@
+---
+import { CourseCardList } from './CourseCard/CourseCardList';
+import { getCourseCards } from '../utils/courses';
+
+const courses = await getCourseCards();
+---
+
+<div class="course-catalog w-full" data-testid="course-card-list">
+	<CourseCardList client:visible courses={courses} locale="en" />
+</div>

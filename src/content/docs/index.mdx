@@ -12,7 +12,7 @@ publishDate: 2024-09-09
 ---
 
 import { Card } from '@astrojs/starlight/components';
-import HomeCourseCarousel from '~/components/HomeCourseCarousel.astro';
+import CourseCatalog from '~/components/CourseCatalog.astro';
 import HomeHero from '~/components/HomeHero/HomeHero.astro';
 import HideTitle from '~/components/HideTitle.astro';
 import HomeFooter from '~/components/HomeFooter.astro';
@@ -23,31 +23,9 @@ import HomeFooter from '~/components/HomeFooter.astro';
 	<HomeHero />
 </div>
 
-## Lessons
+## Courses
 
-<br/>
-<HomeCourseCarousel title="FluxCD" courseLink="fluxcd"/>
-
-<br/>
-<HomeCourseCarousel title="Terraform / OpenTofu" courseLink="terraform"/>
-
-<br/>
-<HomeCourseCarousel title="Angular" courseLink="angular"/>
-
-<br/>
-<HomeCourseCarousel title="Git" courseLink="git"/>
-
-<br/>
-<HomeCourseCarousel title="GitHub" courseLink="github"/>
-
-<br/>
-<HomeCourseCarousel title="React" courseLink="react"/>
-
-<br/>
-<HomeCourseCarousel title="Express" courseLink="express"/>
-
-<br/>
-<HomeCourseCarousel title="Node.JS" courseLink="nodejs"/>
+<CourseCatalog />
 
 ## Open Source Projects
 

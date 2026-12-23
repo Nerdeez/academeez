@@ -6,19 +6,7 @@ import {
 	CarouselNext,
 	CarouselPrevious,
 } from '../Carousel';
-
-export interface Lesson {
-	title: string;
-	slug: string;
-}
-
-export interface Course {
-	title: string;
-	slug: string;
-	description?: string;
-	icon?: string;
-	lessons?: Lesson[];
-}
+import type { Course } from '../../types/course';
 
 interface CourseListProps {
 	courses: Course[];
@@ -48,9 +36,7 @@ export const CourseList: React.FC<CourseListProps> = ({ courses }) => {
 												alt=""
 												className="h-8 w-8 flex-shrink-0"
 												onError={(e) => {
-													// Fallback to folder icon if image fails to load
 													const target = e.target as HTMLImageElement;
-													// Check if we've already tried the fallback (target.src is absolute URL)
 													if (!target.src.endsWith('/icons/folder.svg')) {
 														target.src = '/icons/folder.svg';
 													}
