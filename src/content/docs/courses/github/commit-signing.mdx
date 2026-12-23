@@ -1,0 +1,264 @@
+---
+title: Sign Your Commits on GitHub
+description: Our best-practice recommendation—sign commits in Git with a GPG key on any remote; on GitHub, use your noreply email on the key, add the public key to your account, and use rulesets and vigilant mode so unsigned or unverified commits are blocked or clearly visible.
+publishDate: 2026-12-10
+authors:
+  - yariv-katz
+---
+
+## Most developers get at least one of these wrong
+
+In the [previous lesson](/courses/github/commit-email-privacy) we started a checklist of mistakes we see developers make often on privacy and security in commits and commit metadata:
+
+1. **`git config user.email` points at a real private address instead of your GitHub noreply email.**  
+   **Fix:** Point local Git at your GitHub noreply address (`ID+username@users.noreply.github.com`), not your work or personal inbox:
+
+```bash
+git config --global user.email "ID+username@users.noreply.github.com"
+```
+
+Use your account’s exact noreply value. Check per-repo settings too: `git config user.email` overrides global config inside that repository.
+
+2. **GitHub email settings are not activated to protect your privacy.**  
+   **Fix:** On [Settings → Emails](https://github.com/settings/emails), enable **Keep my email addresses private** and **Block command line pushes that expose my email**. With blocking on, GitHub will **not** reject commits that use your GitHub **noreply** in metadata—it blocks pushes that still carry a verified private address on your account. Use noreply in `user.email` (fix above).
+
+3. **Commits are unsigned, or GitHub cannot verify the signature.**  
+   **Fix:** Create a **GPG** or **SSH** signing key, configure Git to sign commits, and add the public key to GitHub (for **GPG**, use your GitHub noreply as the key email; for **SSH**, register it as a **Signing Key** and align `user.email` with your account).
+
+4. **Unsigned or unverified commits can still be pushed to branches.**  
+   **Fix:** Add a ruleset (organization or repository) with **Require signed commits**—GitHub enforces **verified** signatures, so unsigned and **Unverified** commits are rejected.
+
+5. **Unsigned or unverified commits look fully trusted on your profile.**  
+   **Fix:** Enable [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) on your account so unsigned or unverified commits show that status instead of looking fully trusted.
+
+The [previous lesson](/courses/github/commit-email-privacy) covers **items 1 and 2** in full. **This lesson** works through **items 3–5**—commit signing, verified signatures on the remote, rulesets, and vigilant mode.
+
+We still see that 99% of developers are missing at least one piece of this checklist. To protect your privacy and security on the commits you push, stay with this lesson and apply the fixes above as we go.
+
+## Why should I sign my git commits?
+
+This lesson focuses on signing your commits and the settings you should turn on around it. So why should you care? Below are the main reasons we recommend commit signing—and why we want it turned on by default in your workflow.
+
+At a high level, a signature answers three questions that raw Git metadata cannot: **who** signed the commit, **whether** the signed content was changed, and **which signing identity** you can tie back to when something goes wrong.
+
+In practice, **authenticity** and **integrity** work together: once you trust a signing key, a valid signature means the commit **came from that source** and is **the same commit they issued**—not a different object someone swapped in after the fact while pretending it was theirs.
+
+### Authenticity — who signed this commit?
+
+Git does **not** authenticate author or committer metadata. Anyone with push access can claim another identity locally:
+
+```bash
+git config user.name "Someone Else"
+git config user.email "someone@example.com"
+```
+
+On GitHub, that **Author** line can still link to someone else’s profile when the email matches their account. Noreply and privacy settings help **your** inbox; they do not stop impersonation on the graph.
+
+Signing adds **cryptographic evidence**: the commit was produced by whoever controls a specific **private key**, and others can check it with your **public** key (on GitHub, that is what drives the **Verified** badge when everything lines up). Anyone can paste your name and noreply email into metadata; they cannot forge your valid signature without your key.
+
+Pair signing with [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) on your account so commits that are unsigned or **Unverified** stand out instead of looking as trustworthy as a **Verified** one.
+
+**Push access and signing authority are separate—but not in every attack.** If someone steals a **personal access token** or **SSH authentication key**, they can push from the command line, but without your **signing** key they cannot produce commits that verify against **your** registered GPG or SSH signing key. A **passphrase** on the signing key still matters when the key file itself is copied. That layer bites hardest when the remote enforces **Require signed commits**.
+
+A stolen **browser session** is different: the attacker can commit through GitHub’s UI as you. Those commits are often created with **Committer** `GitHub <noreply@github.com>` and signed by **GitHub**, not with the key on your laptop—and they can still show **Verified**. Protecting your local signing key does not stop that path; session security, MFA, and account hygiene do.
+
+In open source, you often do not know contributors personally. A verified signature does not mean the code is safe to run—it means the change is tied to a registered signing key in a way self-reported author text is not.
+
+### Integrity — was this commit tampered with?
+
+Git already gives you **content integrity through hashing**: change a byte and the commit id changes. Signing adds **authenticated** integrity: the signature covers the commit object—tree, parents, author and committer fields, message, timestamps—and if any of that is altered, the signature no longer validates.
+
+Someone can always craft a **new** commit with a new hash; they cannot recreate **your** valid signature on that object without your private key. So when you trust a **Verified** commit, you are not only trusting a name in `git log`—you are trusting that **what you have is what that signer signed**: the tree, message, and metadata bound into that signature, unchanged since they approved it.
+
+That matters when you **depend on someone else’s repository**—a library you install, a shared CI workflow, infrastructure-as-code, a release branch you track. If commits there are **Verified** from maintainers you already trust, you have stronger evidence that those specific changes came from their signing key and were not swapped after the fact. Signing strengthens **provenance** on the Git history you are pulling in; it does not by itself tell you the code is wise to run.
+
+### Accountability and enforceable policy — can we rely on this in a team or org?
+
+Without signatures, `git log` identities are **self-reported**. With them, auditors and incident responders have **additional evidence** linking a change to a signing identity when they ask who introduced a vulnerability, who edited production IaC, or who changed a deployment pipeline. A signature does not prove which human sat at the keyboard—keys can be shared or stolen—but it is materially stronger than metadata alone.
+
+Organizations can turn signing from a suggestion into a **control**: rulesets with **Require signed commits** apply the same rule across repositories instead of hoping everyone opted in. That is how unsigned and **Unverified** commits get rejected on protected branches instead of slipping through.
+
+Together, authenticity, integrity, and accountability make the codebase easier to trust: you can tie a change to a **trusted signing identity**, rely on the **exact commit they issued** (not a tampered substitute), and enforce that expectation with rules on GitHub. Signing still does not prove code is bug-free or malicious-free, and it does not by itself prove every person listed in the message participated—only that the signing key attests to that commit object.
+
+## Creating a signing key
+
+To sign commits you need a **key pair**: a **private** key on your machine and a **public** key you **register on GitHub** under [Settings → SSH and GPG keys](https://github.com/settings/keys). Git supports two common options: **SSH** and **GPG**.
+
+You can use **SSH** or **GPG** to sign commits so GitHub can show them as **Verified** once the matching public key is on your account. **SSH** is usually quicker to set up—`ssh-keygen` is already there on most systems, with no extra tools to install. **GPG** gives you more—expiry, revocation, and an email identity baked into the key—but you need to install [GnuPG](https://gnupg.org/) first.
+
+### SSH signing key
+
+SSH signing is usually the **quickest** path: macOS, Linux, and Windows already ship `ssh-keygen`, so you often do not install extra tools.
+
+Generate a dedicated signing key (or reuse a key pair you already trust). **We recommend a passphrase** when `ssh-keygen` asks—you can leave it empty, but then anyone who manages to obtain your private key can sign as you. A comment on the key is optional, but it is common to pass `-C` with your `user.email` so the `.pub` file carries an extra identifier for you (it does **not** have to match `user.email`—GitHub does not verify SSH signatures using that comment):
+
+```bash
+ssh-keygen -t rsa -b 4096 -C "2714362+ywarezk@users.noreply.github.com"
+```
+
+`ssh-keygen` will ask where to save the key pair. The default is often `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`, but you can pick another directory or file name—remember that path; you need the **`.pub`** file for GitHub and for `user.signingkey` below.
+
+What **does** matter for **Verified** on GitHub:
+
+1. **`git config user.email`** on the commit must be an address GitHub accepts for your account. In general that can be a **verified** inbox **or** your GitHub **noreply**—but if you turned on **Block command line pushes that expose my email** (from the [previous lesson](/courses/github/commit-email-privacy)), GitHub **rejects the push** when commit metadata carries a private verified address. In that setup you need **noreply** in `user.email` to push at all and to get **Verified**.
+2. Register the **public** key on **your GitHub account** under [Settings → SSH and GPG keys](https://github.com/settings/keys) → **New SSH key**. GitHub asks for the key **type**: **Authentication Key** (the default) or **Signing Key**. Choose **Signing Key**—if you leave the default, the key may work for `git push` over SSH but commits will not show as **Verified** from that registration. See [Adding an SSH signing key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
+3. Local Git is set to sign with that `.pub` file.
+
+Tell Git to use SSH for signatures:
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey "/path/to/your-signing-key.pub"
+git config --global commit.gpgsign true
+```
+
+Set `user.signingkey` to the **public** key file you chose when `ssh-keygen` asked for a save location—the same `.pub` you paste into GitHub as a **Signing Key**.
+
+**Trade-off:** SSH signing is simpler to create, but the key is **not tied to a specific email** the way a GPG key is—only your commit `user.email` and the key on GitHub matter for **Verified**. The key also lacks GPG-style **expiration** or **revocation** metadata—you rotate by generating a new key and updating GitHub + `user.signingkey`—and with no expiry on the key itself, it is easy to **forget** that rotation.
+
+### GPG signing key
+
+With GPG, the **email on the key** must line up with who **signed** the commit on GitHub’s side: GitHub checks that the **Committer** email on the commit matches an identity on the GPG key and is an address your account accepts—a **verified** inbox **or** your GitHub noreply. The **Author** email can differ (for example `git commit --author=...`); verification follows the **committer**, because that is the identity tied to your signature when you run `git commit`. Put a useless email on the key and the commit stays **Unverified**. The **name** on the key is for you when you read `gpg --list-keys`; GitHub’s **Verified** badge is driven by the **email** match on the committer, not by whether that name equals `git config user.name`.
+
+For this course, use the same GitHub **noreply** on the key and in `git config user.email` (from the [previous lesson](/courses/github/commit-email-privacy)). If **Block command line pushes that expose my email** is on, a private verified address on the key or in metadata will not help—you need noreply for pushes and **Verified**.
+
+Install GnuPG if you do not have `gpg` yet. On macOS that might be [Homebrew](https://formulae.brew.sh/formula/gnupg) (`brew install gnupg`) or MacPorts (`sudo port install gnupg2`), depending on your machine.
+
+Create a signing key (RSA 4096, **one year** validity—we rotate by extending or replacing before it expires):
+
+```bash
+gpg --quick-generate-key "<your name> <ID+username@users.noreply.github.com>" rsa4096 sign 1y
+```
+
+Use your real **name**, and for the email use the **exact** noreply from [Settings → Emails](https://github.com/settings/emails)—the same value as `git config user.email`. The name is mostly for humans reading `gpg --list-keys`; **email** is what GitHub uses for GPG verification.
+
+**We recommend a passphrase** when GnuPG prompts (you can leave it empty). The `1y` at the end sets **expiration** on the command line; later you can **extend** or shorten it with `gpg --edit-key` → `expire` or `gpg --quick-set-expire`, or use `0` instead of `1y` if you do not want expiry. That lifecycle control is an extra feature SSH does not offer out of the box.
+
+List keys and copy the long **key id**:
+
+```bash
+gpg --list-secret-keys --keyid-format long
+```
+
+Export the **public** key and add it under [Settings → SSH and GPG keys](https://github.com/settings/keys) → **New GPG key**:
+
+```bash
+gpg --armor --export YOUR_KEY_ID
+```
+
+Configure Git (OpenPGP is the default format—no `gpg.format ssh`):
+
+```bash
+git config --global user.signingkey YOUR_KEY_ID
+git config --global commit.gpgsign true
+```
+
+Here `user.signingkey` is the **GPG key id**, not a file path.
+
+**Trade-off:** GPG is a bit more work to install and generate, but the **email on the key** matches how we teach noreply + signing together, and you get **expiry** and **revocation** when you need them.
+
+For this course we still recommend **GPG with your noreply email** first; SSH signing is a valid alternative if you accept the differences above.
+
+### Check the signature locally
+
+Once `user.signingkey` and `commit.gpgsign` are in place, make a commit and inspect the signature on the tip. An empty commit is enough if you only want to test signing:
+
+```bash
+git commit --allow-empty -m "test signing"
+git log -1 --show-signature
+```
+
+`--show-signature` prints whether Git considers the signature **good** and which key signed the commit (GPG key id or SSH key details, depending on `gpg.format`). Use that as a quick sanity check on your machine before you push—GitHub’s **Verified** badge is still what reflects your registered keys and commit email on the remote.
+
+## Require signed commits
+
+Signing on your laptop is not enough if Git still accepts a push when GitHub would show **Unverified** or no badge. That gap is easy to miss: wrong `user.signingkey`, SSH key registered as **Authentication** instead of **Signing Key**, GPG email that does not match `user.email`, and so on. The commit might look signed locally while GitHub does not mark it **Verified**—and without a rule on the remote, the push succeeds anyway.
+
+A ruleset with **Require signed commits** closes that hole for you and for everyone else with push access. GitHub enforces **verified** signatures: **unsigned** and **Unverified** commits are **rejected** on the refs the ruleset targets, so you find out at push time instead of assuming the badge is there.
+
+We usually target **all branches** so no one can slip a bad commit onto a side branch. For many teams the same policy belongs on **every repository**—then an [organization ruleset](https://docs.github.com/en/organizations/managing-organization-settings/creating-rulesets-for-repositories-in-your-organization) (or an [enterprise ruleset](https://docs.github.com/en/enterprise-cloud@latest/admin/enforcing-policies/enforcing-policies-for-your-enterprise/enforcing-policies-for-code-governance) when your plan includes it) beats copying one repo ruleset at a time.
+
+### Create the ruleset on one repository
+
+Use this to try the rule on a single repo before you roll it out wider.
+
+1. Open the repo on GitHub → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**.
+2. **Ruleset name** — e.g. `Require signed commits`.
+3. **Enforcement status** — **Active** (use **Evaluate** first if you want to see what would block without rejecting yet).
+4. **Target branches** — include **All branches** (in ruleset JSON this is often `~ALL` on `refs/heads/**`).
+5. Under **Branch rules**, enable **Require signed commits** ([`required_signatures`](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-signed-commits)).
+6. Save the ruleset.
+
+Test with a deliberate mistake—unsigned commit, or signed but **Unverified**—and push to a covered branch. You should see a refusal similar to **GH013** / *Commits must have verified signatures*, with a link to the rules that fired.
+
+Official walkthrough: [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
+
+### Roll out at organization or enterprise scope
+
+When the rule works the way you expect:
+
+1. **Organization** → **Settings** → **Rules** → **Rulesets** → **New ruleset** (same **Require signed commits** rule and **All branches** targeting).
+2. Choose which repositories the ruleset applies to (all repos, or a subset).
+3. On **Enterprise**, the same idea lives under enterprise **Rules** so one policy can span many organizations.
+
+## Vigilant mode
+
+A **Require signed commits** ruleset protects the **repository**—it rejects bad pushes on the branches you target. [Vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) is different: it lives on **your GitHub account** and changes how commits **attributed to you** look on the site. If you already use noreply in `user.email`, sign your commits, and enforce signing on the repo, we recommend turning vigilant mode on too—otherwise unsigned or weakly attributed work on **your profile** can still look as innocent as a **Verified** commit until someone reads the fine print.
+
+Go to [Settings → SSH and GPG keys](https://github.com/settings/keys) and enable **Flag unsigned commits as unverified** under **Vigilant mode**. GitHub’s docs recommend enabling it only when you sign **all** your commits and tags and use a committer email your account accepts (verified inbox or noreply).
+
+With vigilant mode **off** (the default), an **unsigned** commit often shows **no** verification badge—it can look “neutral” next to a **Verified** one. With vigilant mode **on**, commits and tags **attributed to you** get **one of three labels** every time: **Verified**, **Partially verified**, or **Unverified**. That applies to **past** commits on your graph as well once you flip the switch—not only new pushes. Vigilant mode does **not** block pushes; your **Require signed commits** ruleset does that.
+
+### Committer and authors
+
+Before the labels make sense, you need to know who GitHub counts on the commit. Every commit has exactly **one Committer** and **one Author** in Git metadata (`git show -s --format=fuller`). On a regular `git commit`, both default to your `user.name` and `user.email`.
+
+You can change the **Author** without changing who ran the command:
+
+```bash
+git commit --author="Someone Else <someone@example.com>" -m "message"
+```
+
+**Additional authors** do not get extra Author fields on the object. They appear in the commit message **footer**, one line each:
+
+```text
+Co-authored-by: Alex Example <id+alex@users.noreply.github.com>
+```
+
+GitHub matches those trailers to accounts the same way it matches the Author email ([Creating a commit with multiple authors](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors)). So you can be listed as an author on a commit you did not create, and someone else can list **you** in `Co-authored-by` even when you are already Author and Committer.
+
+Think of the **group** for one commit as: **one committer** + **one author in metadata** + **zero or more co-authors in the footer** (when Author and Committer are the same person, co-authors are *extra* names GitHub attributes on top of that).
+
+A commit is **attributed to you** when your account matches the **Committer**, the **Author** email, and/or a **`Co-authored-by:`** line. Vigilant mode and badges are evaluated in that wider group—not only “did I run `git push`?”
+
+### How the three labels work (vigilant mode on)
+
+Rulesets and vigilant mode solve different problems. **Require signed commits** rejects **unsigned** and cryptographically **Unverified** commits on covered refs. **Vigilant mode** forces a visible status on commits tied to people who use it—even on repos **without** that ruleset, and on history that already exists.
+
+| Label | Typical situation |
+| --- | --- |
+| **Unverified** | Signature missing or does not verify; **or** the commit is **unsigned** and someone in the group (committer, author, or co-author with a matching account) has vigilant mode on. |
+| **Partially verified** | Commit is **signed** and the signature **verifies**, but GitHub is not treating every attributed author as covered by that single signature—e.g. **Author ≠ Committer** and the **author** has vigilant mode, **or** a **`Co-authored-by:`** line points at someone with vigilant mode even when you are both Author and Committer. One signature attests to the commit object; it does not prove every name in the footer agreed. |
+| **Verified** | Signed, signature verifies, and GitHub’s vigilant rules are satisfied—often “committer with vigilant mode, and no other attributed author **with vigilant mode** on the commit questioning consent.” |
+
+If **you** do not use vigilant mode but you push an **unsigned** commit that only names **you** as author and committer, you may still see **no** badge (default behavior). Add a **`Co-authored-by:`** trailer for someone who **does** use vigilant mode, and that commit can show **Unverified** on the site even though your account never enabled the setting—their attribution rules still apply to the commit.
+
+**Partially verified** is not “half signed.” The crypto checked out; GitHub is warning that **not everyone named on the commit** is represented by the signature the way vigilant users expect.
+
+### Why we enable it
+
+Anyone with push access to a repository can run `git config user.email` with an address that **matches your GitHub account**—your verified inbox or your public noreply—and push a commit whose **Author** line says it was you. They did not need your password for that step; Git does not stop them from claiming your email in metadata.
+
+On repos **without** **Require signed commits**, that commit can land on the remote. Without vigilant mode, an **unsigned** commit like that may show **no** verification badge on your profile, so it can sit beside your real work and look equally innocent. **Turn vigilant mode on for your account** and commits **attributed to you** that are unsigned or not fully verified get labeled **Unverified** (or **Partially verified** when the signature does not cover everyone named on the commit)—including commits **someone else** pushed while impersonating your email.
+
+Rulesets block many of those pushes on branches you protect; vigilant mode is the personal layer for **your** graph everywhere else—old history, repos you do not control, and any unsigned commit still linked to your identity.
+
+## Summary
+
+Signing answers what commit metadata alone cannot—**who** controlled a signing key when the commit was made and **whether** the signed object was altered—but it does not make code safe or prove every name in `git log` is honest.
+
+Configure Git to sign commits and register the public key on GitHub so pushes can show **Verified** when `user.email` and your key setup line up. You can sign with **SSH** or **GPG**; both work on GitHub. **GPG** bakes an **email identity into the key**, which pairs cleanly with noreply on the key and on the commit for verification. **SSH** signing is simpler day to day, but verification leans on commit `user.email` plus the key on your account—the SSH key itself is not tied to an email the way GPG is, and you do not get built-in **expiry** or **revocation** metadata; you rotate by replacing the key and updating GitHub and `user.signingkey`. We still default to **GPG + noreply** when you want email on the key and a clear lifecycle; SSH remains a valid choice if you accept that trade-off. Use `git log -1 --show-signature` locally as a sanity check; **Verified** on GitHub is the result that matters after push.
+
+At the repository, add a **Require signed commits** ruleset on the branches you care about (often **all branches**), at repo, organization, or enterprise scope. That enforces **verified** signatures on the remote—unsigned and **Unverified** commits are **rejected** on push instead of slipping through.
+
+On your account, turn on **vigilant mode** so commits attributed to you—committer, author, or **`Co-authored-by:`**—always show **Verified**, **Partially verified**, or **Unverified**, including history already on your profile. Rulesets **block** bad pushes on protected refs; vigilant mode **labels** what is linked to your identity everywhere else, including unsigned commits someone else could push using an email tied to your account. Use both: enforce on the repo, stay honest on your graph.

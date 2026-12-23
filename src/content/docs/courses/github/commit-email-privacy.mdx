@@ -50,14 +50,11 @@ Use your account’s exact noreply value. Check per-repo settings too: `git conf
 If you deliberately want your real inbox in commit metadata—for example so collaborators can email you from `git log`—set a local `git config user.email` to a verified address on your account. That conflicts with blocking: turn **off** **Block command line pushes that expose my email** for the whole account (there is no per-repository exception). Your address is back in history for any GitHub repo you push to with that config.
 :::
 
-**Part of our best-practice recommendations** (later lessons in this course):
+**Part of our best-practice recommendations** (continued in [Sign Your Commits on GitHub](/courses/github/commit-signing)):
 
 - Create a GPG key whose email identity is your GitHub noreply address, configure Git to sign commits, and add the public key to GitHub.
 - Add a ruleset (organization or repository) with **Require signed commits**—GitHub enforces **verified** signatures, so unsigned and **Unverified** commits are rejected.
-- Where your plan supports it, add **Restrict commit metadata** on a ruleset—allow **Author** email patterns such as GitHub noreply (`*@users.noreply.github.com`) so pushes that still carry a private inbox in metadata are rejected; this complements signing and does not replace it.
 - Enable [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) on your account so unsigned or unverified commits show that status instead of looking fully trusted.
-
-We explain those in a future lesson.
 
 The rest of the lesson explains **why** each fix matters. We start with the problem.
 
@@ -278,7 +275,7 @@ This is extra protection: GitHub blocks the push when the author email on the co
 
 That check applies to the **Author** email on the commit GitHub inspects only—not to every address in **`Co-authored-by:`** trailers. If you list co-authors, use noreply or other addresses you intend to expose there too; see [Creating a commit with multiple authors](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors).
 
-Another extra protection—we will cover this in a future lesson—is signed commits. **Verified** on GitHub means the signature checks out and the key is on your account; a later lesson covers GitHub’s email and key matching rules in full. A GPG key is tied to an email address; we will create one for your GitHub noreply address, turn on signing in `git config`, and use rules on the remote so unsigned or **Unverified** commits cannot land. That proves the commit came from you and gives you another check that commit metadata uses the noreply GitHub mail—not a verified private address by mistake.
+Another extra protection is signed commits—we cover that in [Sign Your Commits on GitHub](/courses/github/commit-signing). **Verified** on GitHub means the signature checks out and the key is on your account; that lesson covers GitHub’s email and key matching rules in full. A GPG key is tied to an email address; we will create one for your GitHub noreply address, turn on signing in `git config`, and use rules on the remote so unsigned or **Unverified** commits cannot land. That proves the commit came from you and gives you another check that commit metadata uses the noreply GitHub mail—not a verified private address by mistake.
 
 In some cases—personally, it has not happened to me—you may want a verified address on your account in commit metadata. For example, you contribute to a private repository and maintainers ask you to leave a reachable email for questions about a certain commit. Then you set `git config user.email` to that address and turn **off** **Block command line pushes that expose my email** for the whole account (there is no per-repository exception).
 
@@ -315,11 +312,10 @@ Every commit stores **Author** name and email in Git history. Anyone who clones 
 
 Optional: if you deliberately want a verified address on your account in metadata—for example so maintainers can email you from `git log`—use a local `git config user.email` and turn blocking **off** for the whole account; your inbox is back in history for any push that uses that config.
 
-**Also part of our best-practice recommendations** (covered in later lessons in this course):
+**Also part of our best-practice recommendations** (see [Sign Your Commits on GitHub](/courses/github/commit-signing)):
 
 - Create a GPG key whose email identity is your GitHub noreply address, configure Git to sign commits, and add the public key to GitHub.
 - Add a ruleset (organization or repository) with **Require signed commits**—GitHub enforces **verified** signatures, so unsigned and **Unverified** commits are rejected.
-- Where your plan supports it, add **Restrict commit metadata** on a ruleset—allow **Author** email patterns such as GitHub noreply (`*@users.noreply.github.com`) so pushes that still carry a private inbox in metadata are rejected.
 - Enable [vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) so unsigned or unverified commits are visible instead of looking fully trusted.
 
 Noreply plus privacy and blocking gives you profile-linked commits without exposing your real inbox. Signing, rulesets, and vigilant mode close the gap between “metadata says who you are” and “we can trust who actually made the commit.”
