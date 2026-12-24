@@ -36,14 +36,21 @@ test.describe('homepage', () => {
 			'/courses'
 		);
 
-		const tipKicker = page.getByRole('link', { name: /tip of the day/i });
+		const heroTip = page.locator('.home-hero-tip');
+		await expect(heroTip).toBeVisible();
+
+		const tipKicker = heroTip.getByRole('link', { name: /tip of the day/i });
 		await expect(tipKicker).toBeVisible();
 		await expect(tipKicker).toHaveAttribute('href', '/tips');
 
-		await expect(
-			page.getByRole('link', { name: /open source repository rulesets/i })
-		).toBeVisible();
-		await expect(page.locator('.home-hero-tip-video iframe')).toBeVisible();
+		const tipTitleLink = heroTip.locator('.home-hero-tip-title');
+		await expect(tipTitleLink).toBeVisible();
+		await expect(tipTitleLink).toHaveAttribute('href', /^\/tips\/[^/]+$/);
+		await expect(tipTitleLink).not.toBeEmpty();
+
+		const tipIframe = heroTip.locator('.home-hero-tip-video iframe');
+		await expect(tipIframe).toBeVisible();
+		await expect(tipIframe).toHaveAttribute('src', /youtube\.com\/embed\//);
 	});
 
 	test('footer links to tips index', async ({ page }) => {
