@@ -20,10 +20,16 @@ const { name } = Astro.params;
 const authorEntry =
 	(await getEntry('authors', name)) ?? (await getEntry('authors', `${name}/index`));
 const result = authorEntry ? await render(authorEntry) : undefined;
+const authorData = authorEntry?.data;
+const pageTitle = authorData
+	? `${authorData.name} – ${authorData.description.replace(/\.\s*$/, '')}`
+	: 'Author';
+const pageDescription = authorData?.description ?? 'Author on Academeez.';
 
 const props = {
 	frontmatter: {
-		title: 'hide me',
+		title: pageTitle,
+		description: pageDescription,
 		template: 'splash',
 		hero: {},
 		publishDate: new Date(),
