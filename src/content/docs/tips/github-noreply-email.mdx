@@ -1,10 +1,38 @@
 ---
 title: Stop using your private email in Git commit metadata
-description: description: If `user.email` is your real inbox and you push to a public repo, anyone who clones can read that address in Git history. Use GitHub’s no-reply email in `git config`, turn on the right Settings → Emails toggles, and avoid exposing your private email in commit metadata.
+description: If `user.email` is your real inbox and you push to a public repo, anyone who clones can read that address in Git history. Use GitHub’s no-reply email in `git config`, turn on the right Settings → Emails toggles, and avoid exposing your private email in commit metadata.
 publishDate: 2026-12-18
 authors:
   - yariv-katz
+video:
+  videoUrl: https://www.youtube.com/watch?v=i8jzLHKIyh4
+  duration: 309
+  publishDate: 2026-12-24
+  tags:
+    - GitHub
+    - Git
 ---
+
+<div class="not-content flex">
+	<iframe
+		class="mx-auto mb-10"
+		width="560"
+		height="315"
+		src="https://www.youtube.com/embed/i8jzLHKIyh4?si=h2amouRYmJlKWTUT"
+		title="Stop using your private email in Git commit metadata - video"
+		allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+		allowFullScreen
+		loading="lazy"
+		referrerPolicy="strict-origin-when-cross-origin"
+		aria-label="Stop using your private email in Git commit metadata - video"
+		aria-describedby="iframe-video-description"
+	/>
+</div>
+<span id="iframe-video-description" class="sr-only">
+	This video explains why you should not put your private email in Git commit metadata, demonstrates
+	private addresses exposed in oh-my-zsh history, and shows how to set git config user.email to
+	your GitHub no-reply address plus the email privacy toggles on GitHub.
+</span>
 
 Tons of developers are doing this mistake...
 to demonstrate we will clone a popular repository [ohmyzsh](https://github.com/ohmyzsh/ohmyzsh):
