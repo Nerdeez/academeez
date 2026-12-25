@@ -1,11 +1,14 @@
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 
-/** Extract a YouTube video ID from a watch or youtu.be URL. */
+/** Extract a YouTube video ID from a watch, Shorts, or youtu.be URL. */
 export function getYouTubeVideoId(videoUrl: string): string | undefined {
 	try {
 		const url = new URL(videoUrl);
-		if (url.hostname.includes('youtube.com')) {
+		if (url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com')) {
+			if (url.pathname.startsWith('/shorts/')) {
+				return url.pathname.split('/')[2] || undefined;
+			}
 			return url.searchParams.get('v') ?? undefined;
 		}
 		if (url.hostname === 'youtu.be') {
