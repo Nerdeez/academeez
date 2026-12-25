@@ -1,9 +1,9 @@
 import { getCollection } from 'astro:content';
 import { getThumbnailBySlug } from '~/components/utils';
+import { getYouTubeVideoId } from '~/utils/tips';
 
 export async function GET() {
 	const allDocs = await getCollection('docs');
-	const videos = allDocs.filter((doc) => doc.data.video);
 
 	const baseUrl = 'https://www.academeez.com';
 
@@ -11,13 +11,16 @@ export async function GET() {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">`;
 
-	for (const video of videos) {
-		const { data, id: slug } = video;
+	for (const { data, id: slug } of allDocs) {
+		if (!data.video) continue;
+		const videoId = getYouTubeVideoId(data.video.videoUrl);
+		if (!videoId || !/^[\w-]{11}$/.test(videoId)) continue;
+
 		const thumbnail = getThumbnailBySlug(slug);
-		const thumbnailSrc = thumbnail?.src;
+		const thumbnailSrc = thumbnail?.src.replaceAll('&', '&amp;');
 		const description = data.description?.trim() || '';
 		const publishDate =
-			data.video?.publishDate instanceof Date ? data.video.publishDate.toISOString() : '';
+			data.video.publishDate instanceof Date ? data.video.publishDate.toISOString() : '';
 
 		xml += `
   <url>
@@ -25,9 +28,9 @@ export async function GET() {
     <video:video>
       <video:title><![CDATA[${data.title.trim()}]]></video:title>
       <video:family_friendly>yes</video:family_friendly>
-      <video:player_loc allow_embed="yes">${baseUrl}/${slug}</video:player_loc>
+      <video:player_loc allow_embed="yes">https://www.youtube.com/embed/${videoId}</video:player_loc>
       ${
-				data.video?.duration !== undefined
+				data.video.duration !== undefined
 					? `<video:duration>${data.video.duration}</video:duration>`
 					: ''
 			}`;
@@ -48,7 +51,7 @@ export async function GET() {
       <video:description><![CDATA[${description}]]></video:description>`;
 		}
 
-		const tags = data.video?.tags || [];
+		const tags = data.video.tags || [];
 		for (const tag of tags) {
 			if (typeof tag === 'string') {
 				const trimmedTag = tag.trim();

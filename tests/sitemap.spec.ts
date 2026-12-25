@@ -37,4 +37,36 @@ test.describe('sitemap', () => {
 
 		expect(hasVideo).toBe(true);
 	});
+
+	test('video sitemap pairs each page with a YouTube embed URL', async ({ request, page }) => {
+		const response = await request.get('/sitemap-video.xml');
+		expect(response.ok()).toBe(true);
+
+		const entries = await page.evaluate(
+			(xml) => {
+				const doc = new DOMParser().parseFromString(xml, 'application/xml');
+				const videoNS = 'http://www.google.com/schemas/sitemap-video/1.1';
+				return Array.from(doc.getElementsByTagName('url'), (url) => ({
+					loc: url.querySelector('loc')?.textContent?.trim(),
+					player: url.getElementsByTagNameNS(videoNS, 'player_loc')[0]?.textContent?.trim(),
+				}));
+			},
+			await response.text()
+		);
+
+		for (const { loc, player } of entries) {
+			expect(loc).toMatch(/^https:\/\/www\.academeez\.com\//);
+			expect(player, loc).toMatch(/^https:\/\/www\.youtube\.com\/embed\/[\w-]{11}$/);
+		}
+
+		// Keep both a regular video and a Short in the sitemap.
+		expect(entries).toContainEqual({
+			loc: 'https://www.academeez.com/courses/terraform/setup-with-mise',
+			player: 'https://www.youtube.com/embed/my_t3v0agOQ',
+		});
+		expect(entries).toContainEqual({
+			loc: 'https://www.academeez.com/courses/git/stash',
+			player: 'https://www.youtube.com/embed/XXVhwQ171Vo',
+		});
+	});
 });
