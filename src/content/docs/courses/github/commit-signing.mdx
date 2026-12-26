@@ -158,15 +158,17 @@ To sign commits you need a **key pair**: a **private** key on your machine and a
 
 ### SSH signing key
 
-SSH signing is usually the **quickest** path: macOS, Linux, and Windows already ship `ssh-keygen`, so you often do not install extra tools.
+SSH signing is usually the **quickest** path: macOS, Linux, and Windows already ship `ssh-keygen`, so you often do not install extra tools. For full setup steps (including the SSH agent), see GitHub’s guide [Generating a new SSH key and adding it to the ssh-agent](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
 
 Generate a dedicated signing key (or reuse a key pair you already trust). **We recommend a passphrase** when `ssh-keygen` asks—you can leave it empty, but then anyone who manages to obtain your private key can sign as you. A comment on the key is optional, but it is common to pass `-C` with your `user.email` so the `.pub` file carries an extra identifier for you (it does **not** have to match `user.email`—GitHub does not verify SSH signatures using that comment):
 
 ```bash
-ssh-keygen -t rsa -b 4096 -C "2714362+ywarezk@users.noreply.github.com"
+ssh-keygen -t ecdsa -b 384 -C "your_email@example.com"
 ```
 
-`ssh-keygen` will ask where to save the key pair. The default is often `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`, but you can pick another directory or file name—remember that path; you need the **`.pub`** file for GitHub and for `user.signingkey` below.
+Use your GitHub **noreply** or another label you recognize in place of `your_email@example.com`.
+
+`ssh-keygen` will ask where to save the key pair. The default is often `~/.ssh/id_ecdsa` and `~/.ssh/id_ecdsa.pub`, but you can pick another directory or file name—remember that path; you need the **`.pub`** file for GitHub and for `user.signingkey` below.
 
 What **does** matter for **Verified** on GitHub:
 
@@ -174,7 +176,7 @@ What **does** matter for **Verified** on GitHub:
 2. Register the **public** key on **your GitHub account** under [Settings → SSH and GPG keys](https://github.com/settings/keys) → **New SSH key**. GitHub asks for the key **type**: **Authentication Key** (the default) or **Signing Key**. Choose **Signing Key**—if you leave the default, the key may work for `git push` over SSH but commits will not show as **Verified** from that registration. See [Adding an SSH signing key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
 3. Local Git is set to sign with that `.pub` file.
 
-Tell Git to use SSH for signatures:
+Tell Git to use SSH for signatures ([Telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)):
 
 ```bash
 git config --global gpg.format ssh
