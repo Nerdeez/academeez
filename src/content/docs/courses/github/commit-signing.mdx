@@ -168,7 +168,15 @@ ssh-keygen -t ecdsa -b 384 -C "your_email@example.com"
 
 Use your GitHub **noreply** or another label you recognize in place of `your_email@example.com`.
 
-`ssh-keygen` will ask where to save the key pair. The default is often `~/.ssh/id_ecdsa` and `~/.ssh/id_ecdsa.pub`, but you can pick another directory or file name—remember that path; you need the **`.pub`** file for GitHub and for `user.signingkey` below.
+If `ssh-keygen -t ecdsa -b 384` fails, **update OpenSSH first**, then retry. On macOS with Homebrew that is usually `brew upgrade openssh` (or `brew install openssh` if you use Homebrew’s client instead of the system one). On Linux, upgrade your distro’s `openssh-client` package. Check `ssh -V` and run the ECDSA command again.
+
+Only if ECDSA with the P-384 curve still is not supported after that, use RSA 4096—the same alternative [GitHub documents for SSH](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent#generating-a-new-ssh-key-for-a-hardware-security-key):
+
+```bash
+ssh-keygen -t rsa -b 4096 -C "your_email@example.com"
+```
+
+`ssh-keygen` will ask where to save the key pair. With ECDSA the default is often `~/.ssh/id_ecdsa` and `~/.ssh/id_ecdsa.pub`; with RSA, `~/.ssh/id_rsa` and `~/.ssh/id_rsa.pub`. You can pick another directory or file name—remember that path; you need the **`.pub`** file for GitHub and for `user.signingkey` below.
 
 What **does** matter for **Verified** on GitHub:
 
@@ -196,15 +204,23 @@ For this course, use the same GitHub **noreply** on the key and in `git config u
 
 A common mismatch: **noreply** in `user.email` on the commit, but the GPG public key on your account was created with a **verified private** inbox. Signing still works locally; on GitHub the commit is **Unverified** (committer noreply ≠ key UID private email). **Block command line pushes that expose my email** does **not** block that push—the latest commit metadata uses noreply, not your private address. Only a **Require signed commits** ruleset turns that **Unverified** state into a refused push (**GH013**). A separate failure mode is privacy blocking: reject when commit **metadata** carries a **private verified** address. Another is a key whose email is not on your account at all—still **Unverified**, with the same ruleset behavior.
 
-Install GnuPG if you do not have `gpg` yet. On macOS that might be [Homebrew](https://formulae.brew.sh/formula/gnupg) (`brew install gnupg`) or MacPorts (`sudo port install gnupg2`), depending on your machine.
+Install GnuPG if you do not have `gpg` yet. On macOS that might be [Homebrew](https://formulae.brew.sh/formula/gnupg) (`brew install gnupg`) or MacPorts (`sudo port install gnupg2`), depending on your machine. For the full interactive flow (and older GnuPG versions), see GitHub’s [Generating a new GPG key](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key).
 
-Create a signing key (RSA 4096, **one year** validity—we rotate by extending or replacing before it expires):
+Create a signing key with **ECDSA on the P-384 curve** (`nistp384` in GnuPG—the same curve family as `ssh-keygen -t ecdsa -b 384`), **one year** validity—we rotate by extending or replacing before it expires:
+
+```bash
+gpg --quick-generate-key "<your name> <ID+username@users.noreply.github.com>" nistp384 sign 1y
+```
+
+Use your real **name**, and for the email use the **exact** noreply from [Settings → Emails](https://github.com/settings/emails)—the same value as `git config user.email`. The name is mostly for humans reading `gpg --list-keys`; **email** is what GitHub uses for GPG verification.
+
+If `gpg --quick-generate-key` rejects `nistp384`, **upgrade GnuPG first**, then retry—same order as SSH: update the tool, run the ECDSA / P-384 command again, and only then consider RSA. On macOS with Homebrew that is usually `brew upgrade gnupg`, then `gpgconf --kill all` so agents match the new version. Check `gpg --version` and retry the `nistp384` command above.
+
+Only if `nistp384` still fails (locked-down environment, very old distro packages you cannot upgrade), use RSA 4096—GitHub’s [Generating a new GPG key](https://docs.github.com/en/authentication/managing-commit-signature-verification/generating-a-new-gpg-key) documents that path:
 
 ```bash
 gpg --quick-generate-key "<your name> <ID+username@users.noreply.github.com>" rsa4096 sign 1y
 ```
-
-Use your real **name**, and for the email use the **exact** noreply from [Settings → Emails](https://github.com/settings/emails)—the same value as `git config user.email`. The name is mostly for humans reading `gpg --list-keys`; **email** is what GitHub uses for GPG verification.
 
 **We recommend a passphrase** when GnuPG prompts (you can leave it empty). The `1y` at the end sets **expiration** on the command line; later you can **extend** or shorten it with `gpg --edit-key` → `expire` or `gpg --quick-set-expire`, or use `0` instead of `1y` if you do not want expiry. That lifecycle control is an extra feature SSH does not offer out of the box.
 
@@ -220,14 +236,14 @@ Export the **public** key and add it under [Settings → SSH and GPG keys](https
 gpg --armor --export YOUR_KEY_ID
 ```
 
-Configure Git (OpenPGP is the default format—no `gpg.format ssh`):
+Configure Git ([Telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key); OpenPGP is the default format—no `gpg.format ssh`):
 
 ```bash
 git config --global user.signingkey YOUR_KEY_ID
 git config --global commit.gpgsign true
 ```
 
-Here `user.signingkey` is the **GPG key id**, not a file path.
+Here `user.signingkey` is the **GPG key id**, not a file path. If you configured SSH signing earlier, clear `gpg.format` or ensure it is not `ssh` before you sign with GPG.
 
 **Trade-off:** GPG is a bit more work to install and generate, but the **email on the key** lines up with GitHub’s **committer** check, and you get **expiration** on the key (you can also remove any key from GitHub—SSH or GPG—when you rotate).
 
