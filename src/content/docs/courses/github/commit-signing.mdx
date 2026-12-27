@@ -194,7 +194,26 @@ git config --global commit.gpgsign true
 
 Set `user.signingkey` to the **public** key file you chose when `ssh-keygen` asked for a save location—the same `.pub` you paste into GitHub as a **Signing Key**.
 
-**Trade-off:** SSH signing is simpler to create, but the key is **not tied to a specific email** the way a GPG key is—only your commit `user.email` and the key on GitHub matter for **Verified**. The key also lacks GPG-style **expiration** or **revocation** metadata—you rotate by generating a new key and updating GitHub + `user.signingkey`—and with no expiry on the key itself, it is easy to **forget** that rotation.
+#### Verify SSH signatures locally
+
+Signing commits does **not** require this step—GitHub **Verified** uses the **Signing Key** on your account, not an allowed-signers file on your laptop. You only need it when `gpg.format` is `ssh` and you want `git log --show-signature` (or `git verify-commit`) to succeed locally. Without it, Git may print `gpg.ssh.allowedSignersFile needs to be configured` and show **No signature** even after you sign correctly.
+
+1. Create a file such as `~/.ssh/allowed_signers`.
+2. Add one line per signing key: your **committer** email (`user.email`), `namespaces="git"`, then the **first two fields** from your `.pub` file (key type and base64 key). Example shape:
+
+```text
+2714362+ywarezk@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp384 AAAA...from-your-pub-line...
+```
+
+3. Point Git at that file ([`gpg.ssh.allowedSignersFile`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-gpgsshallowedSignersFile)):
+
+```bash
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+```
+
+When you rotate the signing key, update both GitHub and this line.
+
+**Trade-off:** SSH signing is simpler to create, but the key is **not tied to a specific email** the way a GPG key is—only your commit `user.email` and the key on GitHub matter for **Verified**. The key also lacks GPG-style **expiration** or **revocation** metadata—you rotate by generating a new key and updating GitHub + `user.signingkey`—and with no expiry on the key itself, it is easy to **forget** that rotation. Local verification also needs **`gpg.ssh.allowedSignersFile`**, which GPG users do not maintain.
 
 ### GPG signing key
 
@@ -256,7 +275,7 @@ git commit --allow-empty -m "test signing"
 git log -1 --show-signature
 ```
 
-`--show-signature` prints whether Git considers the signature **good** and which key signed the commit (GPG key id or SSH key details, depending on `gpg.format`). Use that as a quick sanity check on your machine before you push—it confirms **crypto**, not GitHub’s **Verified** rules. For GPG, align **committer** (`user.email`) with an email on the key before you rely on the badge or on a **Require signed commits** ruleset.
+`--show-signature` prints whether Git considers the signature **good** and which key signed the commit (GPG key id or SSH key details, depending on `gpg.format`). Use that as a quick sanity check on your machine before you push—it confirms **crypto**, not GitHub’s **Verified** rules. For **SSH**, configure [`gpg.ssh.allowedSignersFile`](#verify-ssh-signatures-locally) first or local verify will fail. For **GPG**, align **committer** (`user.email`) with an email on the key before you rely on the badge or on a **Require signed commits** ruleset.
 
 ## Require signed commits
 
