@@ -29,6 +29,8 @@ function formatDuration(seconds: number): string {
 	return `${hours}h ${minutes}m`;
 }
 
+export type CoursePreviewPlaySource = 'hover' | 'explicit';
+
 type LessonPreview = CourseCardData['lessons'][number];
 
 function lessonPreviewTarget(lesson: LessonPreview, fallbackPoster: string) {
@@ -41,13 +43,16 @@ function lessonPreviewTarget(lesson: LessonPreview, fallbackPoster: string) {
 export const CourseCard: FC<{
 	course: CourseCardData;
 	isPlaying: boolean;
-	onPlay: () => void;
+	isPlayPinned: boolean;
+	onPlay: (source: CoursePreviewPlaySource) => void;
 	onStop: () => void;
-}> = ({ course, isPlaying, onPlay, onStop }) => {
+}> = ({ course, isPlaying, isPlayPinned, onPlay, onStop }) => {
 	const [selectedLesson, setSelectedLesson] = useState<LessonPreview | null>(null);
 	const [lessonsExpanded, setLessonsExpanded] = useState(false);
 	const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const explicitSelection = useRef(false);
+	const lessonPreviewPinned = useRef(false);
+
+	const previewInteractionLocked = isPlayPinned || lessonPreviewPinned.current;
 
 	const courseDefault = course.defaultPreview;
 
@@ -83,11 +88,17 @@ export const CourseCard: FC<{
 		if (motionPreference.matches) return;
 		playTimerRef.current = setTimeout(() => {
 			playTimerRef.current = null;
-			if (!motionPreference.matches) onPlay();
+			if (!motionPreference.matches) onPlay('hover');
 		}, PLAY_DELAY_MS);
 	}
 
 	useEffect(() => () => clearPlayTimer(), [clearPlayTimer]);
+
+	useEffect(() => {
+		if (!isPlaying) {
+			lessonPreviewPinned.current = false;
+		}
+	}, [isPlaying]);
 
 	const metaParts = [course.lessonCount === 1 ? '1 lesson' : `${course.lessonCount} lessons`];
 	if (course.totalDurationSeconds > 0) {
@@ -121,12 +132,12 @@ export const CourseCard: FC<{
 			className="course-card not-content mb-6 grid w-full grid-cols-1 gap-5 rounded-2xl border border-[var(--sl-color-gray-5)] p-4 sm:grid-cols-[minmax(0,1fr)_minmax(200px,34%)] sm:gap-6 sm:p-5"
 			data-testid="course-card"
 			onPointerEnter={(event) => {
-				if (supportsHover(event.pointerType) && !explicitSelection.current) {
+				if (supportsHover(event.pointerType) && !previewInteractionLocked) {
 					schedulePlay(courseDefault);
 				}
 			}}
 			onPointerLeave={(event) => {
-				if (!supportsHover(event.pointerType) || explicitSelection.current) return;
+				if (!supportsHover(event.pointerType) || previewInteractionLocked) return;
 				setSelectedLesson(null);
 				stopPlayback();
 			}}
@@ -175,13 +186,13 @@ export const CourseCard: FC<{
 											isSelected && 'bg-[var(--sl-color-gray-6)]'
 										)}
 										onPointerEnter={(event) => {
-											if (!supportsHover(event.pointerType) || explicitSelection.current) return;
+											if (!supportsHover(event.pointerType) || previewInteractionLocked) return;
 											stopPlayback();
 											setSelectedLesson(lesson);
 											schedulePlay(lessonPreviewTarget(lesson, courseDefault.posterUrl));
 										}}
 										onPointerLeave={(event) => {
-											if (!supportsHover(event.pointerType) || explicitSelection.current) return;
+											if (!supportsHover(event.pointerType) || previewInteractionLocked) return;
 											setSelectedLesson(null);
 											stopPlayback();
 											const card = event.currentTarget.closest('article');
@@ -219,8 +230,9 @@ export const CourseCard: FC<{
 													aria-pressed={isSelected}
 													onClick={() => {
 														stopPlayback();
-														explicitSelection.current = !explicitSelection.current || !isSelected;
-														setSelectedLesson(explicitSelection.current ? lesson : null);
+														lessonPreviewPinned.current =
+															!lessonPreviewPinned.current || !isSelected;
+														setSelectedLesson(lessonPreviewPinned.current ? lesson : null);
 													}}
 												>
 													<Eye className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -265,12 +277,11 @@ export const CourseCard: FC<{
 					fallbackPoster={course.iconSrc}
 					title={selectedLesson?.title ?? course.title}
 					onRequestPlay={() => {
-						explicitSelection.current = true;
 						clearPlayTimer();
-						onPlay();
+						onPlay('explicit');
 					}}
 					onStopPlay={() => {
-						explicitSelection.current = false;
+						lessonPreviewPinned.current = false;
 						setSelectedLesson(null);
 						stopPlayback();
 					}}

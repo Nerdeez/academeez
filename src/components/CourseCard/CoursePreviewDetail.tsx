@@ -34,6 +34,7 @@ export const CoursePreviewDetail: FC<CoursePreviewDetailProps> = ({
 			<p className={sectionHeadingClass}>{sectionTitle}</p>
 			<p
 				key={previewKey}
+				data-testid="course-preview-description"
 				className="m-0 line-clamp-5 text-sm leading-relaxed text-[var(--sl-color-gray-2)] motion-safe:animate-preview-swap"
 			>
 				{description}

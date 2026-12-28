@@ -162,10 +162,11 @@ test('hover shows the lesson poster before loading its muted player', async ({ p
 	await page.clock.install();
 	const detail = card.getByTestId('course-preview-detail');
 	await expect(detail).toBeVisible();
-	const initialDetail = await detail.locator('p').textContent();
+	const description = detail.getByTestId('course-preview-description');
+	const initialDetail = await description.textContent();
 	await card.getByRole('link', { name: /React Component/ }).hover();
 	await expect(preview.locator('img')).not.toHaveAttribute('src', initialPoster!);
-	await expect(detail.locator('p')).not.toHaveText(initialDetail!);
+	await expect(description).not.toHaveText(initialDetail!);
 	await expect(preview.locator('iframe')).toHaveCount(0);
 	await page.clock.fastForward(500);
 	await expect(preview.locator('iframe')).toHaveAttribute('src', /n1a9okB6nkw.*mute=1/);
@@ -185,8 +186,8 @@ test.describe('touch catalog', () => {
 		const preview = card.getByTestId('course-preview');
 		await card.scrollIntoViewIfNeeded();
 		await expect(page.locator('astro-island').filter({ has: card })).not.toHaveAttribute('ssr');
-		const heading = card.getByRole('heading');
-		expect((await preview.boundingBox())!.y).toBeLessThan((await heading.boundingBox())!.y);
+		const title = card.getByRole('heading', { level: 3 });
+		expect((await preview.boundingBox())!.y).toBeLessThan((await title.boundingBox())!.y);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			360
 		);
