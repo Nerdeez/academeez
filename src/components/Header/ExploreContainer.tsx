@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ExploreButton } from './ExploreButton';
 import { ExplorePanel } from './ExplorePanel';
-import type { Course } from './CourseList';
+import type { Course } from '../../types/course';
 import { EXPLORE_PANEL_CLOSE_DELAY_MS } from './constants';
 
 interface ExploreContainerProps {
