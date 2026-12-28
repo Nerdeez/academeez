@@ -84,7 +84,7 @@ jobs:
         env:
           BASE_URL: ${{ inputs.url }} # 👈 preview env URL
         run: |
-          pnpm exec playwright test
+          pnpm test:e2e
           
       # Upload *all* artifacts (videos, screenshots, traces, html report)
       - name: Upload test results

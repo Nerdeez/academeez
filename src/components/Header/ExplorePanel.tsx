@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { CourseList } from './CourseList';
-import type { Course } from './CourseList';
+import type { Course } from '../../types/course';
 
 interface ExplorePanelProps {
 	isOpen: boolean;

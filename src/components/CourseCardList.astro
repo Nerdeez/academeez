@@ -1,0 +1,8 @@
+---
+import { CourseCardList as CourseCardListRoot } from './CourseCard/CourseCardList';
+import { getCourseCards } from '../utils/courses';
+
+const courses = await getCourseCards();
+---
+
+<CourseCardListRoot client:visible courses={courses} />

@@ -10,14 +10,19 @@ import { test, expect } from './fixtures/coverage';
 
 test.describe('sitemap', () => {
 	test('sitemap-index has 2 sitemaps and includes /sitemap-video.xml', async ({
-		page,
+		request,
 		baseURL,
 	}) => {
-		const res = await page.goto('/sitemap-index.xml', { waitUntil: 'domcontentloaded' });
-		expect(res, 'Response should exist').toBeTruthy();
-		expect(res!.ok(), `Non-OK status: ${res?.status()}`).toBeTruthy();
+		const res = await request.get('/sitemap-index.xml');
+		if (res.status() === 404 && baseURL?.includes('localhost')) {
+			test.skip(
+				true,
+				'sitemap-index.xml is generated at build time; run e2e with BASE_URL pointing at a preview deploy'
+			);
+		}
+		expect(res.ok(), `Non-OK status: ${res.status()}`).toBeTruthy();
 
-		const xml = await res!.text();
+		const xml = await res.text();
 
 		// Extract all <loc>...</loc> values (sitemaps should be absolute URLs)
 		const locs = Array.from(xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)).map((m) => m[1]);
