@@ -277,6 +277,20 @@ git log -1 --show-signature
 
 `--show-signature` prints whether Git considers the signature **good** and which key signed the commit (GPG key id or SSH key details, depending on `gpg.format`). Use that as a quick sanity check on your machine before you push—it confirms **crypto**, not GitHub’s **Verified** rules. For **SSH**, configure [`gpg.ssh.allowedSignersFile`](#verify-ssh-signatures-locally) first or local verify will fail. For **GPG**, align **committer** (`user.email`) with an email on the key before you rely on the badge or on a **Require signed commits** ruleset.
 
+## Differences between SSH and GPG for commit signing
+
+Both paths register a **public** key on your account and set `commit.gpgsign`. GitHub can show **Verified** with either one when the signing key and commit metadata line up. The differences show up in **identity**, **tooling**, and **local** `git log --show-signature`.
+
+| Topic | GPG (OpenPGP) | SSH |
+| --- | --- | --- |
+| **Email on the key** | Yes—the key carries a **user ID** (`name` + `email`). On GitHub, GPG **Verified** expects the **Committer** email on the commit to match an email on that key (and to be an address your account accepts). Keep it aligned with `git config user.email`—for this course, the same **noreply** on the key and in Git config. | No email is part of the key material. The optional `-C` comment on `ssh-keygen` is only a label in the `.pub` file; GitHub does **not** use it for SSH verification. **`user.email` on the commit** and registering the `.pub` as a **Signing Key** are what matter for **Verified**. |
+| **Key expiration** | Built in when you create the key (for example `1y` with `gpg --quick-generate-key`). You extend or rotate before it expires—see the [GPG signing key](#gpg-signing-key) steps. | No expiry date on the SSH key itself. You rotate by generating a new pair and updating GitHub plus `user.signingkey`. |
+| **Local signature check** | `git log --show-signature` works once Git points at your GPG key id—no extra file. | With `gpg.format ssh`, Git needs [`gpg.ssh.allowedSignersFile`](#verify-ssh-signatures-locally) or local verify may fail with **No signature** even when GitHub would mark the push **Verified**. |
+| **Software to create the key** | Install [GnuPG](https://gnupg.org/) (`gpg` on your `PATH`). | `ssh-keygen` ships with macOS, Linux, and Windows OpenSSH—often no extra install. |
+| **How you tell keys apart** | By **user ID** (**name + email**) and **key id** in `gpg --list-secret-keys`. `gpg --quick-generate-key` with the **same** name and email as an existing key fails—you cannot mint a second key with that identity; extend or replace the key you already have (`gpg --edit-key` / `expire`, or revoke and create a new user ID). A **different name** with the **same** noreply email is a different user ID and is allowed. | By **file path** to the `.pub` you set in `user.signingkey` and by which **Signing Key** entry is on GitHub. You can hold several SSH signing keys as long as each path and GitHub registration stay in sync. |
+
+Neither choice removes the other requirements: **passphrase** on the private key, **`commit.gpgsign`**, and (on protected branches) a **Require signed commits** ruleset if you want unsigned or **Unverified** pushes rejected. Pick **SSH** when you want the fastest setup; pick **GPG** when you want the email baked into the key and expiration reminders on the key itself.
+
 ## Require signed commits
 
 A **branch ruleset** with **Require signed commits** applies one rule on the refs you target: pushes must pass GitHub’s **signature verification** there—**unsigned** and **Unverified** commits are **rejected**.
