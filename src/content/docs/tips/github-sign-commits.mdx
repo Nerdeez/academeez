@@ -1,0 +1,140 @@
+---
+title: Sign your Git commits and get Verified on GitHub
+description: Install GnuPG, create a GPG signing key with your noreply email, upload the public key to your GitHub profile, configure Git to sign every commit, enable vigilant mode on your account, and add a Require signed commits ruleset on all branches so unsigned and unverified commits cannot be pushed.
+publishDate: 2026-12-29
+authors:
+  - yariv-katz
+---
+
+We recommend signing the commits you push—it adds security and trust that metadata alone cannot give you. The setup is straightforward; this tip walks through it step by step with GPG and GitHub. For the full picture—why signing matters, SSH vs GPG, author and committer, and more—see the [commit signing lesson](/courses/github/commit-signing).
+
+## Install GnuPG
+
+Git uses GnuPG (`gpg`) to sign commits in this tip. If `gpg --version` already works in your terminal, skip ahead to the next section.
+
+On **macOS**, install with [Homebrew](https://formulae.brew.sh/formula/gnupg):
+
+```bash
+brew install gnupg
+```
+
+Or with **MacPorts**:
+
+```bash
+sudo port install gnupg2
+```
+
+On **macOS**, you can also use an installer from the [GnuPG download page](https://gnupg.org/download/index.html) instead of Homebrew or MacPorts. On **Windows** and **Linux**, use the matching installer or package from the same page.
+
+Confirm the install:
+
+```bash
+gpg --version
+```
+
+You should see a version line (for example `gpg (GnuPG) 2.x`). If the command is missing, open a new terminal after installing or check that the install path is on your `PATH`.
+
+## Create the key
+
+Copy your GitHub **noreply** address from [Settings → Emails](https://github.com/settings/emails) (the same value you use in `git config user.email`). Put your real **name** and that noreply address in the command below—they become the key’s identity.
+
+Create a **signing** key with **ECDSA on the P-384 curve** (`nistp384`) and **one year** expiration (`1y`):
+
+```bash
+gpg --quick-generate-key "<your name> <ID+username@users.noreply.github.com>" nistp384 sign 1y
+```
+
+Replace the placeholder with your **name** and **exact** noreply string—not a private inbox.
+
+When GnuPG asks for a **passphrase**, use a long random secret from a **password generator** and store it in your password manager. Do not reuse a short or guessable password.
+
+List your keys and copy the long **key id** (you need it for Git config and for exporting the public key):
+
+```bash
+gpg --list-secret-keys --keyid-format long
+```
+
+Look for a line like `sec   nistp384/3AA5C34371567BD2`—the id after the slash is what you keep for the next steps.
+
+## Tell GitHub about your key
+
+The key we created is a **pair**: a **private** key that stays on your machine (protected by the passphrase) and a **public** key you can share with GitHub. GitHub only needs the **public** half—it cannot derive your private key from it, and you should **never** paste your private key into GitHub or any website.
+
+Verification is tied to **your GitHub account**, not to one repository. After you add the public key under [Settings → SSH and GPG keys](https://github.com/settings/keys), **every** repo you push to can treat commits signed with that key as yours, as long as commit metadata and the key identity line up with what GitHub expects.
+
+Export the public key as ASCII armor (replace `YOUR_KEY_ID` with the long id from `gpg --list-secret-keys --keyid-format long`):
+
+```bash
+gpg --armor --export YOUR_KEY_ID
+```
+
+Copy the full block from `-----BEGIN PGP PUBLIC KEY BLOCK-----` through `-----END PGP PUBLIC KEY BLOCK-----` (including those lines).
+
+On GitHub, open [Settings → SSH and GPG keys](https://github.com/settings/keys) → **New GPG key**, paste the block, and save. The key should appear in the list with the **noreply email** from your user ID. For the official walkthrough, see [Adding a GPG key to your GitHub account](https://docs.github.com/en/authentication/managing-commit-signature-verification/adding-a-gpg-key-to-your-github-account).
+
+## Turn on vigilant mode
+
+After your GPG key is on GitHub, you can still push **unsigned** commits to any repo that has no **Require signed commits** ruleset—adding a signing key does not block unsigned pushes by itself.
+
+[Vigilant mode](https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits) is an **account** setting: GitHub shows a verification badge on commits tied to **your** identity—**Verified**, **Partially verified**, or **Unverified**—on the commit page and on your profile. Enable it when you **sign every commit** you create as **Committer** and `user.email` is an address your account accepts (your **noreply** is fine).
+
+When **Flag unsigned commits as unverified** is enabled under [Settings → SSH and GPG keys](https://github.com/settings/keys) → **Vigilant mode**, **unsigned** commits attributed to you show **Unverified** instead of no badge—on your profile and on individual commits. That includes work in **repositories you do not control**: if someone pushes a commit that names your email as author or committer and it is not properly signed, it can show **Unverified** because of **your** setting, not only on repos where you pushed.
+
+Signed commits that verify with your key still show **Verified** when metadata matches. For **Partially verified**, co-authors, and impersonation edge cases, see [Vigilant mode in the commit signing lesson](/courses/github/commit-signing#vigilant-mode).
+
+## Configure your git to sign with the key
+
+Git signs new commits with GnuPG when you point it at your **secret** key and turn signing on. Use the long **key id** from `gpg --list-secret-keys --keyid-format long` (the value after the slash on the `sec` line).
+
+Set these **global** options ([Telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)):
+
+```bash
+git config --global user.signingkey YOUR_KEY_ID
+git config --global commit.gpgsign true
+```
+
+- **`user.signingkey`** — the GPG **key id** (for example `3AA5C34371567BD2`), not a file path. Git passes it to `gpg` when you commit.
+- **`commit.gpgsign true`** — sign **every** new commit automatically so you do not need `-S` on each `git commit`.
+
+For **Verified** on GitHub, **`user.email`** should match the **noreply** on your GPG key (same as in [Create the key](#create-the-key)). Set it if you have not already:
+
+```bash
+git config --global user.email "ID+username@users.noreply.github.com"
+git config --global user.name "Your Name"
+```
+
+If you previously set **`gpg.format`** to `ssh` for SSH signing, unset it so Git uses OpenPGP again:
+
+```bash
+git config --global --unset gpg.format
+```
+
+Sanity-check before you push:
+
+```bash
+git commit --allow-empty -m "test signing"
+git log -1 --show-signature
+```
+
+You should see a **Good signature** line for your key id. GnuPG may prompt for your key **passphrase** the first time in a session. **Verified** on GitHub still depends on the public key you uploaded and matching **Committer** email—see the [commit signing lesson](/courses/github/commit-signing#check-the-signature-locally) if local and remote status disagree.
+
+## Require signed commits
+
+Until a ruleset covers the branch you push to, GitHub **accepts** commits that are **unsigned**, **Unverified**, or **Verified**—vigilant mode only changes labels. A **branch ruleset** with **Require signed commits** is what **rejects** the push when the tip commit does not pass GitHub’s signature verification (**unsigned** or **Unverified**, often with **GH013** / *Commits must have verified signatures*).
+
+Create one repository ruleset to try the rule, then roll the same policy out wider when it behaves the way you expect.
+
+1. In the repo → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**.
+2. Name it (for example `Require signed commits`), set **Enforcement** to **Active** (or **Evaluate** first to dry-run).
+3. Under **Target branches**, choose **All branches** so unsigned commits cannot land on a side branch.
+4. Under **Branch rules**, enable [**Require signed commits**](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-signed-commits).
+5. Save, then push a signed commit that shows **Verified** on GitHub—you should succeed; an unsigned commit on the same branch should fail.
+
+When your **organization** or **enterprise** plan includes it, define the same ruleset at [**Organization** → **Settings** → **Rules**](https://docs.github.com/en/organizations/managing-organization-settings/creating-rulesets-for-repositories-in-your-organization) or [enterprise rules](https://docs.github.com/en/enterprise-cloud@latest/admin/enforcing-policies/enforcing-policies-for-your-enterprise/enforcing-policies-for-code-governance) and apply it to every repository you care about—one policy instead of copying the repo ruleset each time. Full walkthrough: [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
+
+## Want to learn more?
+
+This tip is the GPG fast path. The [commit signing lesson](/courses/github/commit-signing) goes deeper—why signing matters, SSH vs GPG, author and committer, vigilant mode edge cases, and how verification fits with email privacy on GitHub.
+
+
+
